@@ -1,0 +1,11 @@
+node_modules
+.expo
+dist
+.env
+.DS_Store
+pycache
+db.sqlite3
+venv
+staticfiles
+.vscode/
+*.log 
