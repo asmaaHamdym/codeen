@@ -1,128 +1,93 @@
-# Co-Deen
+# CoDeen
 
-We are creating a platform designed for Muslim women looking for shared housing when relocating.
+A women-only, faith-first app that helps Muslim women, many of them immigrants, find a shared home or a room to rent. Users are matched on faith, routine and everyday habits (prayer, halal kitchen, tidiness, sleep, smoking and more), and every member can verify their ID.
 
-The backend holds the server code (Django) and app holds the frontend.
+Built for a 2-week hackathon.
 
-## Backend Setup (Django)
+## Project structure
 
-### Prerequisites
-- Python 3.10+
-- pip
+```
+backend/   Django + Django REST Framework API
+app/       React Native + Expo mobile app
+```
 
-### Installation
+## Tech stack
+
+- **App:** React Native, Expo, NativeWind
+- **API:** Django, Django REST Framework, simplejwt
+- **Database:** PostgreSQL (Neon or Supabase)
+- **Hosting:** Render (API), Cloudflare R2 or Cloudinary (photos)
+
+## Run the backend locally
+
+You need Python 3.11 or newer.
 
 ```bash
 cd backend
 
-# Create virtual environment
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+# 1. Create and activate a virtual environment
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
-# Install dependencies
+# 2. Install dependencies
 pip install -r requirements.txt
 
-# Set up environment variables
-cp .env.example .env  # Edit with your settings
+# 3. Create your .env file (copy the example and fill in the values)
+cp .env.example .env
 
-# Run migrations
+# 4. Set up the database and create an admin user
 python manage.py migrate
-
-# Create superuser (optional)
 python manage.py createsuperuser
 
-# Run development server
+# 5. Start the server
 python manage.py runserver
 ```
 
-The API will be available at `http://localhost:8000/api/`
+Then open:
 
-### API Endpoints
+- Health check: http://127.0.0.1:8000/api/health/
+- API docs (Swagger): http://127.0.0.1:8000/api/docs/
+- Admin panel: http://127.0.0.1:8000/admin/
 
-- **Authentication**: `/api/auth/token/` (POST username/email & password)
-- **Users**: `/api/users/`
-  - `GET /api/users/me/` - Current user profile
-  - `PUT/PATCH /api/users/me/` - Update profile
-  - `POST /api/users/me/logout/` - Logout
-  - `GET /api/users/{id}/` - Public profile
-- **Listings**: `/api/listings/`
-  - `GET /api/listings/` - List with filters
-  - `POST /api/listings/` - Create listing
-  - `GET /api/listings/{id}/` - Listing details
-  - `POST /api/listings/{id}/save/` - Save/unsave listing
-  - `GET /api/listings/saved/` - User's saved listings
-  - `POST /api/listings/{id}/inquire/` - Send inquiry
-  - `GET /api/listings/my_listings/` - User's listings
-- **Matches**: `/api/matches/`
-  - `GET /api/matches/suggested/` - Suggested matches
-  - `GET /api/matches/mutual/` - Mutual matches
-  - `POST /api/matches/{id}/respond/` - Respond to match
-  - `GET /api/matches/conversations/` - Conversations
-  - `POST /api/matches/conversations/{id}/send_message/` - Send message
+## Environment variables
 
-### Admin Interface
-Available at `http://localhost:8000/admin/`
+Set these in `backend/.env`. **Never commit this file.**
 
-### Environment Variables
+| Variable | What it is |
+|---|---|
+| `SECRET_KEY` | Django secret key |
+| `DEBUG` | `True` locally, `False` in production |
+| `ALLOWED_HOSTS` | Allowed hostnames, comma separated |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `CORS_ALLOWED_ORIGINS` | App origins allowed to call the API |
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| SECRET_KEY | Django secret key | (required) |
-| DEBUG | Debug mode | True |
-| ALLOWED_HOSTS | Comma-separated hosts | localhost,127.0.0.1 |
-| CORS_ALLOWED_ORIGINS | Comma-separated CORS origins | http://localhost:3000,http://127.0.0.1:3000 |
+## Shared preference schema
 
-### Project Structure
+All lifestyle questions, options and weights live in one file, `backend/core/preferences.py`. The questionnaire, filters, listing tags and match score all read from it. Change a preference there and nowhere else.
 
-```
-backend/
-├── core/                 # Django project settings
-│   ├── settings.py
-│   ├── urls.py
-│   └── wsgi.py
-├── users/                # User management app
-│   ├── models.py         # Custom User, Preferences, Reviews
-│   ├── views.py
-│   ├── serializers.py
-│   ├── urls.py
-│   └── admin.py
-├── listings/             # Housing listings app
-│   ├── models.py         # Listing, Images, Inquiries, Saved
-│   ├── views.py
-│   ├── serializers.py
-│   └── urls.py
-├── matches/              # Matching & messaging app
-│   ├── models.py         # Match, Preferences, Feedback, Chat
-│   ├── views.py
-│   ├── serializers.py
-│   └── urls.py
-├── venv/                 # Virtual environment (not in git)
-├── manage.py
-├── requirements.txt
-└── .env                  # Environment variables (not in git)
-```
+## Team workflow
 
-### Key Features
+- Nobody pushes straight to `main`.
+- Create a branch for each ticket, for example `backend/rm-06-auth`.
+- Open a pull request and get one review before merging.
+- Every merge to `main` redeploys the API automatically.
+- A ticket is done when it is merged, deployed and checked on a real phone.
 
-1. **Custom User Model** - Designed for Muslim women with religious/lifestyle preferences
-2. **Housing Listings** - Detailed listings with amenities, house rules, media
-3. **Smart Matching** - Compatibility algorithm based on lifestyle, religion, budget, location
-4. **Messaging** - Real-time chat between matched users
-5. **Trust Building** - User reviews, verification, ID checks
-6. **Privacy & Safety** - Female-only, Muslim-preferred filters, anonymous reviews
+## Deployment
 
-### Development
+The API runs on Render and deploys from `main`.
 
-```bash
-# Run tests
-python manage.py test
+- Build command: `pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate`
+- Start command: `gunicorn <project_name>.wsgi`
 
-# Create new migrations after model changes
-python manage.py makemigrations
+The free Render service sleeps when idle, so open the app a minute before a demo.
 
-# Apply migrations
-python manage.py migrate
+## Team
 
-# Collect static files (production)
-python manage.py collectstatic
-```
+| Role | Person |
+|---|---|
+| Backend | |
+| Frontend | |
+| Designer | |
+| Flex A | |
+| Flex B | |
