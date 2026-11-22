@@ -1,0 +1,181 @@
+"""
+Serializers for ads, photos, and favorites.
+"""
+from rest_framework import serializers
+from django.db.models import Avg
+from .models import Ad, AdPhoto, Favorite
+from accounts.serializers import PublicUserSerializer
+from core.preferences import calculate_match
+from matching.utils import get_match_for_ad
+
+
+class AdPhotoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AdPhoto
+        fields = ["id", "image", "is_primary", "order", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+
+class AdPhotoUploadSerializer(serializers.ModelSerializer):
+    """For uploading photos - only image file required."""
+    class Meta:
+        model = AdPhoto
+        fields = ["image"]
+
+
+class AdSerializer(serializers.ModelSerializer):
+    """Full ad serializer with nested data."""
+    photos = AdPhotoSerializer(many=True, read_only=True)
+    owner = PublicUserSerializer(read_only=True)
+    is_favorited = serializers.SerializerMethodField()
+    match_percent = serializers.SerializerMethodField()
+    match_breakdown = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Ad
+        fields = "__all__"
+        read_only_fields = [
+            "id", "owner", "views_count", "is_favorited",
+            "match_percent", "match_breakdown",
+            "created_at", "updated_at",
+        ]
+
+    def get_is_favorited(self, obj):
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            return obj.favorited_by.filter(user=request.user).exists()
+        return False
+
+    def get_match_percent(self, obj):
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            match = get_match_for_ad(request.user, obj)
+            return match.get("match_percent")
+        return None
+
+    def get_match_breakdown(self, obj):
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            match = get_match_for_ad(request.user, obj)
+            return match.get("breakdown")
+        return None
+
+
+class AdListSerializer(serializers.ModelSerializer):
+    """Lightweight serializer for list views."""
+    primary_photo = serializers.SerializerMethodField()
+    owner_name = serializers.CharField(source="owner.display_name", read_only=True)
+    owner_avatar = serializers.ImageField(source="owner.avatar", read_only=True)
+    owner_verified = serializers.BooleanField(source="owner.is_verified", read_only=True)
+    is_favorited = serializers.SerializerMethodField()
+    match_percent = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Ad
+        fields = [
+            "id", "title", "ad_type", "room_type",
+            "price_per_month", "currency",
+            "country", "city", "area",
+            "available_from", "age", "occupation",
+            "primary_photo", "owner_name", "owner_avatar", "owner_verified",
+            "is_favorited", "match_percent",
+            "is_featured", "created_at",
+        ]
+
+    def get_primary_photo(self, obj):
+        primary = obj.photos.filter(is_primary=True).first()
+        if primary:
+            return AdPhotoSerializer(primary).data
+        first = obj.photos.first()
+        if first:
+            return AdPhotoSerializer(first).data
+        return None
+
+    def get_is_favorited(self, obj):
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            return obj.favorited_by.filter(user=request.user).exists()
+        return False
+
+    def get_match_percent(self, obj):
+        request = self.context.get("request")
+        if request and request.user.is_authenticated:
+            match = get_match_for_ad(request.user, obj)
+            return match.get("match_percent")
+        return None
+
+
+class AdCreateUpdateSerializer(serializers.ModelSerializer):
+    """Serializer for creating/updating ads with photos."""
+    photos = AdPhotoUploadSerializer(many=True, required=False, write_only=True)
+
+    class Meta:
+        model = Ad
+        fields = "__all__"
+        read_only_fields = ["id", "owner", "views_count", "created_at", "updated_at"]
+
+    def validate(self, attrs):
+        # Validate amenities and habit_tags are valid choices
+        from core.preferences import AMENITIES, HABIT_TAGS
+        amenities = attrs.get("amenities", [])
+        if amenities:
+            invalid = [a for a in amenities if a not in AMENITIES]
+            if invalid:
+                raise serializers.ValidationError({"amenities": f"Invalid amenities: {invalid}"})
+
+        habit_tags = attrs.get("habit_tags", [])
+        if habit_tags:
+            invalid = [h for h in habit_tags if h not in HABIT_TAGS]
+            if invalid:
+                raise serializers.ValidationError({"habit_tags": f"Invalid habit tags: {invalid}"})
+
+        return attrs
+
+    def create(self, validated_data):
+        photos_data = validated_data.pop("photos", [])
+        validated_data["owner"] = self.context["request"].user
+        ad = Ad.objects.create(**validated_data)
+
+        for i, photo_data in enumerate(photos_data):
+            if i >= 4:
+                break
+            AdPhoto.objects.create(ad=ad, is_primary=(i == 0), order=i, **photo_data)
+
+        return ad
+
+    def update(self, instance, validated_data):
+        photos_data = validated_data.pop("photos", None)
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+
+        if photos_data is not None:
+            # Replace all photos
+            instance.photos.all().delete()
+            for i, photo_data in enumerate(photos_data):
+                if i >= 4:
+                    break
+                AdPhoto.objects.create(ad=instance, is_primary=(i == 0), order=i, **photo_data)
+
+        return instance
+
+
+class FavoriteSerializer(serializers.ModelSerializer):
+    ad = AdListSerializer(read_only=True)
+
+    class Meta:
+        model = Favorite
+        fields = "__all__"
+        read_only_fields = ["id", "user", "ad", "created_at"]
+
+
+class FavoriteCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Favorite
+        fields = ["ad"]
+        read_only_fields = ["user"]
+
+    def create(self, validated_data):
+        validated_data["user"] = self.context["request"].user
+        return super().create(validated_data)
