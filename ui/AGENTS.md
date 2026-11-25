@@ -1,41 +1,119 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# CoDeen
 
-## Expo has changed — do not trust your training data
+A women-only, faith-first roommate-matching app for Muslim women, many of them immigrants. Hosts (people with a room) post listings, and Seekers (people looking for a room) browse listings and get matched on lifestyle compatibility, not just price and location. It is a 2-week hackathon project, so a working, demo-able core flow matters more than polish.
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+This file is the project's memory: it holds every decision that is still true. Plans in `prompts/` are history.
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+## Product
+
+Terminology
+- Host: a user who has a room and posts a listing (an `Ad` with `ad_type=room_ad`)
+- Seeker: a user looking for a room (may post `ad_type=looking_for_room`)
+- Reviews: written by Seekers about a Host's place
+
+Features by priority (MoSCoW)
+
+- **Must:** sign-up/login with Host or Seeker role; lifestyle questionnaire; Host creates listing (photos, rent, location, house rules, lifestyle tags); all-listings and listing-details pages; filters (lifestyle, budget, city); compatibility matching with a "why you match" breakdown and a "Recommended for you" section; ID verification flow with a Verified badge; working build on a real phone via Expo Go backed by the deployed API.
+- **Should:** reviews (Seekers only, star rating plus short structured questions); block and report (reviewed by admin); seed data (15-20 listings and profiles); customized Django admin for ID review and reports.
+- **Could:** map view with pins; directions link; inquiry form; Stripe test mode (verified-listing fee); favorites; photo blur until mutual match; web build; LLM-written match summary; light/dark mode; in-app messaging.
+- **Won't (at first):** real-time chat; production-grade ID verification; real payments or rent processing; roommate agreement templates, community groups, rent split calculator; ML-based matching.
+
+Do not start Could items until the Must and Should work is done.
+
+## Architecture
+
+```
+backend/   Django + DRF API (source of truth for all data and logic)
+ui/        Expo + React Native app (this folder), talks only to the API
+```
+
+- **Backend:** Django, Django REST Framework, simplejwt, PostgreSQL (Neon or Supabase), hosted on Render, photos on Cloudflare R2 (private bucket, signed URLs). See `backend/API_DOCS.md` and Swagger at `/api/docs/`.
+- **Auth:** simplejwt. `POST /api/auth/register/` and `/api/auth/login/` return access and refresh tokens; `/api/auth/refresh/` renews them. The app stores tokens in `expo-secure-store` (never AsyncStorage), sends `Authorization: Bearer <access>`, and refreshes once on a 401 before logging out. Role (`seeker` or `host`) lives on the Django `User`.
+- **Admin:** Django admin handles ID review, reports and moderation. No admin screens in the app.
+- **API base URL:** `EXPO_PUBLIC_API_URL`. It is public, so only the URL goes there, never a secret.
+- **Styling:** NativeWind v5 release candidate with Tailwind CSS v4: style with `className`, not `StyleSheet`. Theme tokens are defined in CSS (`src/global.css`); there is no `tailwind.config.js`. `nativewind` and `react-native-css` are pinned to matching exact RC versions, and `lightningcss` is pinned through `overrides` in `package.json`; upgrade them together and only on purpose. Check the v5 docs (https://www.nativewind.dev/v5), not v4 examples.
+
+## Matching
+
+- The shared preference schema lives in `backend/core/preferences.py` (fields, options, weights, dealbreaker flag). The app fetches it from `GET /api/schema/` and builds the questionnaire, listing tags and filter chips from it. Never hardcode or copy preference lists into the app.
+- Scoring runs on the backend only. Each preference has a weight (for example halal kitchen = 5, quiet hours = 3, pets = 1). Dealbreakers are hard filters. For each remaining preference: exact match = full points, close = partial, opposite = zero. Sum weighted points, divide by the maximum, show a percentage.
+- The API returns `match_percent` and `match_breakdown`; the app renders the "why you match" breakdown from that and never recalculates the score.
+- Scoring must stay transparent and explainable.
+
+## ID verification
+
+Mock flow: the user uploads an ID and a selfie (`POST /api/verification/`), status is `pending`, `verified` or `rejected`, and an admin approves in Django admin. The app shows the status and a Verified badge from `verification_status`. Use test data only, never real ID documents. ID photos are never returned by the API or shown in the app. Any real provider (Didit sandbox, Stripe Identity) must sit behind the same status field.
 
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+App (run in `ui/`):
 
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
+npx expo install <package>  # ALWAYS use instead of npm install: resolves SDK-compatible versions
+npx expo start              # dev server (scan the QR code with Expo Go)
 npx expo lint               # lint
-npx tsc --noEmit            # typecheck
+npx tsc --noEmit            # type check
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
+npx eas-cli@latest <cmd>    # EAS builds, submits, and updates (use instead of bare `eas`)
 ```
 
-Run lint and typecheck before declaring any task done.
+Backend (run in `backend/` with the venv active): `python manage.py runserver 0.0.0.0:8000` (so a phone on the same Wi-Fi can reach it), `python manage.py migrate`, `python manage.py seed_data`, `python manage.py test`.
 
-## Navigation & Routing
+## Expo
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
-
-## Building with EAS
-
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+- Expo ships breaking changes every SDK release, so don't trust memory. Before touching an Expo, EAS, or React Native API, check the `expo` major version in `package.json` and read `https://docs.expo.dev/versions/v<major>.0.0/`. For anything else, start from https://docs.expo.dev/llms.txt and follow its links.
+- Routes live in `src/app/`: every file is a screen and `_layout.tsx` files define navigators. Keep components, hooks, API client and utils outside `src/app/`. No Expo API routes: all server logic lives in Django.
+- `ios/` and `android/` are generated. Never create or edit them by hand; configure native behavior in `app.json` and config plugins.
+- The Must goal is Expo Go on a real phone, so only use libraries bundled in Expo Go. Ask before adding anything that needs a development build.
 
 ## Rules
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+- The Django API is the source of truth. The app never stores business data locally except tokens and small UI conveniences.
+- Keep one typed API client (for example `src/lib/api.ts`) for all requests, auth headers and token refresh. Screens don't call `fetch` directly.
+- API types follow the backend serializers. If the app needs a field the API doesn't have, change the backend serializer rather than working around it in the app.
+- Secrets (Django `SECRET_KEY`, database URL, R2 keys) live only in `backend/.env`. Never put them behind `EXPO_PUBLIC_`, which is bundled into the app. Never commit `.env`. Keep variable names, without values, in `.env.example`.
+- Never show another user's email, phone or full last name; use `display_name` from the API.
+- Backend changes need a migration and must pass `python manage.py check` and the tests before they're done.
+- Ask before adding a dependency or service, changing a model once real data exists, or deleting data. Prefer Expo modules over third-party libraries.
+- Whenever you need input from the user, ask through your tool's built-in question panel so they pick from options instead of typing. Give two to four clear options with the recommended one first. Fall back to plain text only if no such panel exists.
+
+## How we build features
+
+For a new feature or a change across several files. Small fixes and questions skip this.
+
+1. **Understand.** Read the code involved, on both the app and API side. Open an earlier plan only if this feature builds directly on it (pick by file name). Read the current docs for the APIs you'll use, and load a matching skill if one exists. Don't write version-specific APIs from memory.
+2. **Ask.** If a real decision is unclear (scope, visible behavior, data shape), ask in the question panel, batching questions into one round and following up only if the answers raise new ones. Pick defaults for the rest and list them. If a decision in this file looks wrong, raise it instead of changing it.
+3. **Plan.** Copy `prompts/TEMPLATE.md` to `prompts/NN-feature-name.md` (next number) and fill it in. The plan must be self-contained, so a fresh session can build it from this file plus the plan alone.
+4. **IMPORTANT: stop and wait.** Write no code until the user approves the plan. Ask for approval in the question panel (approve, or request changes). If they request changes, update the plan and ask again. On approval, set `Status: approved`.
+5. **Build** step by step, checking each one. If a step turns out wrong, stop and explain instead of redesigning.
+6. **Close out.**
+   - Run the plan's Verification and give the report described under Reporting.
+   - Add a short `## Result` to the plan and set `Status: done`.
+   - Update this file: put each lasting decision in the section it belongs to. Replace or remove rules that are no longer true instead of appending. Keep this file under 150 lines.
+
+## Building from designs
+
+Designs are attached in the chat. Screens must match them exactly: layout, spacing, sizes, colors, type, radii, icons, and copy.
+
+- Icons, fonts, and brand images come from `assets/` or the chosen icon library, never recreated from a screenshot. Sample listing photos may be remote placeholder images. If an asset is missing, use a marked placeholder and list it.
+- Map every color, font, spacing value, and radius to a design-system token. List values with no token in the plan as proposed new tokens instead of hardcoding them. When creating the design system itself, derive the tokens from the designs.
+- UI plans describe the design (elements, states, tokens, assets) well enough to build without the image. If building in a new session, ask for the design to be attached again.
+- After building, compare the screen with the design (web build screenshot, Android emulator, or a phone screenshot from the user). List every difference, fix, and repeat. Report which values were estimated from an image.
+
+## Reporting
+
+End every piece of work that changes code (features and fixes, not answers to questions) with this report. Use these headings in this order, and leave out any section that would be empty.
+
+- **Done:** one line on the outcome, then the files changed and what changed in each.
+- **Verified:** each check with ✅ or ❌ and its evidence (command output, screenshot). List what wasn't checked as ❌ with the reason. Never mark something ✅ without running it.
+- **You need to:** numbered actions only the user can take, such as keys, Render or Neon settings, admin steps, or assets to provide.
+- **Test it yourself:** numbered steps to reproduce the result from a fresh start, ending with `Expected:` and what the user should see.
+- **Notes:** defaults picked, trade-offs, and anything left for later.
+
+## Checks
+
+- App: lint and type check pass before any task is called done.
+- Backend: `python manage.py check`, `makemigrations --check`, and tests pass.
+- Screens that load data handle loading, error, and empty states.
+- Auth flows are tried with an expired access token, not just a fresh login.
