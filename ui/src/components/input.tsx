@@ -6,8 +6,8 @@ import { colors } from "@/theme/colors";
 import { Text } from "./text";
 
 /**
- * Figma "Input" component (node 110:23): 48 tall, radius 16, 14 inset,
- * Inter Regular 16. Hover (web) looks the same as default.
+ * Figma "Input" component (node 110:23): 48 tall, radius 16, Inter Regular 16.
+ * Inset is 20 left / 16 right, widened from Figma's 14 by request. Hover (web) looks the same as default.
  */
 const states = {
   default: "bg-surface border border-border",
@@ -18,7 +18,10 @@ const states = {
   disabled: "bg-background border border-surface opacity-70",
 } as const;
 
-export type InputProps = Omit<TextInputProps, "style" | "editable" | "placeholderTextColor"> & {
+export type InputProps = Omit<
+  TextInputProps,
+  "style" | "editable" | "placeholderTextColor"
+> & {
   /** Accessible name. Figma shows no visible label, so this is read by screen readers only. */
   label: string;
   /** Error message shown under the field; also puts the field in its error state. */
@@ -72,11 +75,15 @@ export function Input({
           setFocused(false);
           onBlur?.(e);
         }}
-        className={`min-h-12 rounded-md px-3.5 py-0 font-inter text-input text-fg ${states[state]}`}
+        className={`min-h-12 rounded-md py-0 pl-5 pr-4 font-inter text-input text-fg ${states[state]}`}
         {...props}
       />
       {error && !disabled ? (
-        <Text variant="label-counter" tone="alert" accessibilityLiveRegion="polite">
+        <Text
+          variant="label-counter"
+          tone="alert"
+          accessibilityLiveRegion="polite"
+        >
           {error}
         </Text>
       ) : null}
