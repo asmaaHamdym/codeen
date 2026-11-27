@@ -2,6 +2,7 @@ node_modules
 .expo
 dist
 .env
+.env.local
 .DS_Store
 pycache
 db.sqlite3
@@ -13,3 +14,4 @@ staticfiles
 *.log 
 # Uploaded media (ID photos, selfies, ad photos): local dev only, never commit
 backend/media/
+.neon
