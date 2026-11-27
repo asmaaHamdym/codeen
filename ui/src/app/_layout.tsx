@@ -7,7 +7,7 @@ import {
   Inter_700Bold,
   useFonts,
 } from "@expo-google-fonts/inter";
-import { PlayfairDisplay_700Bold } from "@expo-google-fonts/playfair-display";
+import { Outfit_900Black } from "@expo-google-fonts/outfit";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -34,7 +34,7 @@ function RootNavigator() {
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
-    PlayfairDisplay_700Bold, // wordmark only
+    Outfit_900Black, // wordmark only
   });
   // Keep the splash up until fonts load and the stored session is checked.
   const ready = (fontsLoaded || fontError != null) && status !== "loading";
@@ -42,6 +42,11 @@ function RootNavigator() {
   useEffect(() => {
     if (ready) SplashScreen.hide();
   }, [ready]);
+
+  // Without this a failed load is silent and Android falls back to the system font.
+  useEffect(() => {
+    if (fontError) console.warn("Fonts failed to load; using the system font.", fontError);
+  }, [fontError]);
 
   if (!ready) return null;
 

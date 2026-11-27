@@ -1,9 +1,9 @@
 import { Text } from "react-native";
 
 const sizes = {
-  /** Headers: 24px */
+  /** Headers: 26px */
   sm: "text-wordmark-sm",
-  /** Welcome / auth screens: 40px */
+  /** Welcome / auth screens: 44px */
   lg: "text-wordmark-lg",
 } as const;
 
@@ -14,9 +14,8 @@ export type WordmarkProps = {
 };
 
 /**
- * CoDeen wordmark: Playfair Display Bold (the only place that font is used),
- * "Co" in the primary text color and "Deen" in the lavender accent.
- * Chosen from the font comparison canvas (option 3).
+ * codeen wordmark: Outfit Black (the only place that font is used), all lowercase
+ * with tight tracking, "co" in the primary text color and "deen" in the lavender accent.
  */
 export function Wordmark({ size = "lg", className }: WordmarkProps) {
   return (
@@ -25,8 +24,8 @@ export function Wordmark({ size = "lg", className }: WordmarkProps) {
       accessibilityLabel="CoDeen"
       className={`font-wordmark text-fg ${sizes[size]} ${className ?? ""}`}
     >
-      Co
-      <Text className="text-accent">Deen</Text>
+      co
+      <Text className="text-accent">deen</Text>
     </Text>
   );
 }

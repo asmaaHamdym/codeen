@@ -6,6 +6,8 @@ dist
 pycache
 db.sqlite3
 venv
+.venv/
+__pycache__/
 staticfiles
 .vscode/
 *.log 

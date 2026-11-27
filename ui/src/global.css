@@ -47,45 +47,48 @@
   --font-inter-semibold: Inter_600SemiBold;
   --font-inter-bold: Inter_700Bold;
   /* Brand: used only by <Wordmark /> */
-  --font-wordmark: PlayfairDisplay_700Bold;
+  --font-wordmark: Outfit_900Black;
 
   /* Type styles (size / line height / tracking). Family is applied by <Text variant>.
+     Line heights are unitless ratios (Figma px / size): react-native-css multiplies a bare
+     line-height by the font size on native and drops the px from these tokens, so 20.8px
+     rendered as 20.8 x 16 = 333dp. The comment after each keeps the Figma px value.
      Figma "Auto" line height = none set. */
   --text-heading-profile: 27px;
-  --text-heading-profile--line-height: 31.05px;
+  --text-heading-profile--line-height: 1.15; /* 31.05px */
   --text-heading-profile--letter-spacing: -0.54px;
   --text-heading-listing: 26px;
-  --text-heading-listing--line-height: 29.9px;
+  --text-heading-listing--line-height: 1.15; /* 29.9px */
   --text-heading-listing--letter-spacing: -0.52px;
   --text-display-price: 24px;
-  --text-display-price--line-height: 34.8px;
+  --text-display-price--line-height: 1.45; /* 34.8px */
   --text-heading-card: 20px;
-  --text-heading-card--line-height: 25px;
+  --text-heading-card--line-height: 1.25; /* 25px */
   --text-heading-card--letter-spacing: -0.4px;
   --text-display-match: 19px;
   --text-label-stat: 17px;
   --text-heading-section: 16px;
-  --text-heading-section--line-height: 20.8px;
+  --text-heading-section--line-height: 1.3; /* 20.8px */
   --text-heading-section--letter-spacing: -0.32px;
   --text-label-strong: 16px;
   --text-body-emphasis: 16px;
-  --text-body-emphasis--line-height: 23.2px;
+  --text-body-emphasis--line-height: 1.45; /* 23.2px */
   --text-body: 16px;
-  --text-body--line-height: 23.2px;
+  --text-body--line-height: 1.45; /* 23.2px */
   --text-label-button: 16px;
-  --text-label-button--line-height: 20.8px;
+  --text-label-button--line-height: 1.3; /* 20.8px */
   --text-label-button--letter-spacing: -0.32px;
   --text-label-chip: 14px;
   --text-label: 14px;
   --text-label-match: 13px;
   --text-link: 13px;
-  --text-link--line-height: 18.85px;
+  --text-link--line-height: 1.45; /* 18.85px */
   --text-label-helper: 13px;
-  --text-label-helper--line-height: 18px;
+  --text-label-helper--line-height: 1.3846; /* 18px */
   --text-body-secondary: 13px;
-  --text-body-secondary--line-height: 18.85px;
+  --text-body-secondary--line-height: 1.45; /* 18.85px */
   --text-label-helper-heading: 13px;
-  --text-label-helper-heading--line-height: 18px;
+  --text-label-helper-heading--line-height: 1.3846; /* 18px */
   --text-label-counter-strong: 12px;
   --text-label-counter: 12px;
   --text-label-badge: 11.5px;
@@ -93,10 +96,11 @@
   /* Input field text (Figma Input: Inter Regular 16 / normal line height) */
   --text-input: 16px;
 
-  /* Wordmark (Playfair Display Bold), not in the Figma ramp */
-  --text-wordmark-lg: 40px;
-  --text-wordmark-lg--letter-spacing: -0.4px;
-  --text-wordmark-sm: 24px;
+  /* Wordmark (Outfit Black, lowercase, tight tracking ≈ -4%), not in the Figma ramp */
+  --text-wordmark-lg: 44px;
+  --text-wordmark-lg--letter-spacing: -1.76px;
+  --text-wordmark-sm: 26px;
+  --text-wordmark-sm--letter-spacing: -1.04px;
 
   /* Radius */
   --radius-sm: 14px; /* profile portrait */
