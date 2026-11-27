@@ -5,6 +5,8 @@ from .views import VerificationViewSet
 router = DefaultRouter()
 router.register(r"", VerificationViewSet, basename="verification")
 
+# Included at api/verification/ in core/urls.py, so no prefix here:
+# POST /api/verification/, GET /api/verification/status/, GET /api/verification/my-requests/
 urlpatterns = [
-    path("verification/", include(router.urls)),
+    path("", include(router.urls)),
 ]

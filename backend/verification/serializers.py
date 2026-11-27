@@ -1,6 +1,7 @@
 """
 Serializers for verification.
 """
+from django.db import transaction
 from rest_framework import serializers
 from .models import VerificationRequest
 
@@ -26,15 +27,21 @@ class VerificationRequestCreateSerializer(serializers.ModelSerializer):
         # Note: images are private, not returned in response
 
     def create(self, validated_data):
-        validated_data["user"] = self.context["request"].user
-        # Check if user already has a pending request
-        existing = VerificationRequest.objects.filter(
-            user=validated_data["user"],
-            status=VerificationRequest.Status.PENDING
-        ).first()
-        if existing:
-            raise serializers.ValidationError("You already have a pending verification request.")
-        return super().create(validated_data)
+        user = self.context["request"].user
+        if user.verification_status == user.VerificationStatus.VERIFIED:
+            raise serializers.ValidationError("You're already verified.")
+        with transaction.atomic():
+            # Lock the user row so two quick submits can't both pass the pending check.
+            user = type(user).objects.select_for_update().get(pk=user.pk)
+            if VerificationRequest.objects.filter(
+                user=user, status=VerificationRequest.Status.PENDING
+            ).exists():
+                raise serializers.ValidationError("You already have a pending verification request.")
+            request = super().create({**validated_data, "user": user})
+            # The app shows "pending" from the user's status, so set it on submit, not on review.
+            user.verification_status = user.VerificationStatus.PENDING
+            user.save(update_fields=["verification_status"])
+        return request
 
 
 class VerificationStatusSerializer(serializers.Serializer):

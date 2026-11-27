@@ -17,14 +17,27 @@ class VerificationRequestAdmin(admin.ModelAdmin):
 
     @admin.action(description="Approve selected verification requests")
     def approve_selected(self, request, queryset):
-        pending = queryset.filter(status=VerificationRequest.Status.PENDING)
+        # list(): approving changes the status, so a lazy queryset would count 0 afterwards.
+        pending = list(queryset.filter(status=VerificationRequest.Status.PENDING))
         for vr in pending:
             vr.approve(request.user)
-        self.message_user(request, f"Approved {pending.count()} verification requests.")
+        self.message_user(request, f"Approved {len(pending)} verification requests.")
 
     @admin.action(description="Reject selected verification requests")
     def reject_selected(self, request, queryset):
-        pending = queryset.filter(status=VerificationRequest.Status.PENDING)
+        pending = list(queryset.filter(status=VerificationRequest.Status.PENDING))
         for vr in pending:
             vr.reject(request.user, "Rejected via admin action")
-        self.message_user(request, f"Rejected {pending.count()} verification requests.")
+        self.message_user(request, f"Rejected {len(pending)} verification requests.")
+
+    def save_model(self, request, obj, form, change):
+        """A status edit in the change form goes through approve/reject so the user stays in sync."""
+        if change and "status" in form.changed_data:
+            notes = obj.reviewer_notes
+            if obj.status == VerificationRequest.Status.VERIFIED:
+                obj.approve(request.user, notes)
+                return
+            if obj.status == VerificationRequest.Status.REJECTED:
+                obj.reject(request.user, notes)
+                return
+        super().save_model(request, obj, form, change)

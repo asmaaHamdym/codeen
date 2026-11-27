@@ -44,7 +44,7 @@ ui/        Expo + React Native app (this folder), talks only to the API
 
 ## ID verification
 
-Mock flow: the user uploads an ID and a selfie (`POST /api/verification/`), status is `pending`, `verified` or `rejected`, and an admin approves in Django admin. The app shows the status and a Verified badge from `verification_status`. Use test data only, never real ID documents. ID photos are never returned by the API or shown in the app. Any real provider (Didit sandbox, Stripe Identity) must sit behind the same status field.
+Mock flow: the user uploads an ID and a selfie (`POST /api/verification/`), which sets their status to `pending` right away; a verified user can't resubmit, and a second submit while pending is refused. Status is `unverified`, `pending`, `verified` or `rejected`. An admin approves or rejects in Django admin, and every status change (list action or change form) goes through `VerificationRequest.approve` / `reject` so the user's status stays in sync. The app shows the status and a Verified badge from `verification_status`. Use test data only, never real ID documents. ID photos are never returned by the API or shown in the app. Any real provider (Didit sandbox, Stripe Identity) must sit behind the same status field.
 
 ## Commands
 

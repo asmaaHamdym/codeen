@@ -293,21 +293,13 @@ export type Ad = {
   is_active: boolean;
 };
 
-type Page<T> = { count: number; next: string | null; previous: string | null; results: T[] };
-
 export function getSchema(): Promise<Schema> {
   return request<Schema>("/schema/", { auth: false });
 }
 
-/**
- * The signed-in user's lifestyle answers, or null if they have none yet.
- * BACKEND BUG (prompts/05): the route is double-prefixed and GET hits `list`, so this reads
- * the first result of a page. Change to `request<LifestyleProfile>("/profile/lifestyle/")`
- * once the backend serves the documented route.
- */
-export async function getLifestyle(): Promise<LifestyleProfile | null> {
-  const page = await request<Page<LifestyleProfile>>("/profile/profile/lifestyle/");
-  return page.results[0] ?? null;
+/** GET /api/profile/lifestyle/: the user's own answers (all null before the questionnaire). */
+export function getLifestyle(): Promise<LifestyleProfile> {
+  return request<LifestyleProfile>("/profile/lifestyle/");
 }
 
 /** GET /api/ads/my_ads/: the user's own ads, unpaginated. */

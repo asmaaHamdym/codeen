@@ -40,7 +40,7 @@ export default function Profile() {
   const ads = useApi(api.getMyAds);
   const lifestyle = useApi(async () => {
     const [schema, answers] = await Promise.all([api.getSchema(), api.getLifestyle()]);
-    return answers ? lifestyleChips(schema.preferences, answers) : [];
+    return lifestyleChips(schema.preferences, answers);
   });
 
   if (!user) return null;
