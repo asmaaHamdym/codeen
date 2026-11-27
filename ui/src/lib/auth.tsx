@@ -14,6 +14,8 @@ type AuthContextValue = {
   login: (email: string, password: string) => Promise<void>;
   register: (input: api.RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
+  /** Re-reads the signed-in user, e.g. after the server changed their verification status. */
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -59,6 +61,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout: async () => {
       await api.logout();
       signOut();
+    },
+    refreshUser: async () => {
+      setUser(await api.getMe());
     },
   };
 

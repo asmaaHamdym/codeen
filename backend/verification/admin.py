@@ -4,11 +4,11 @@ from .models import VerificationRequest
 
 @admin.register(VerificationRequest)
 class VerificationRequestAdmin(admin.ModelAdmin):
-    list_display = ("user", "status", "reviewed_by", "reviewed_at", "created_at")
-    list_filter = ("status", "reviewed_by", "created_at")
+    list_display = ("user", "document_type", "status", "reviewed_by", "reviewed_at", "created_at")
+    list_filter = ("status", "document_type", "reviewed_by", "created_at")
     search_fields = ("user__email", "user__first_name", "user__last_name", "reviewer_notes")
     raw_id_fields = ("user", "reviewed_by")
-    readonly_fields = ("user", "id_document", "selfie", "created_at", "updated_at", "reviewed_at", "reviewed_by")
+    readonly_fields = ("user", "document_type", "id_document", "selfie", "created_at", "updated_at", "reviewed_at", "reviewed_by")
     actions = ["approve_selected", "reject_selected"]
 
     def has_change_permission(self, request, obj=None):

@@ -2,6 +2,7 @@
  * The one typed API client: base URL, auth header, token storage and refresh.
  * Screens never call fetch directly. Types follow backend/accounts/serializers.py.
  */
+import { File } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
@@ -48,7 +49,7 @@ type LoginResponse = TokenPair & { user: User };
 
 // ---------- Errors ----------
 
-/** DRF errors: `{ field: ["msg"] }`, `{ detail: "msg" }` or `{ non_field_errors: [...] }`. */
+/** DRF errors: `{ field: ["msg"] }`, `{ detail: "msg" }`, `{ non_field_errors: [...] }` or `["msg"]`. */
 export class ApiError extends Error {
   constructor(
     readonly kind: "network" | "http",
@@ -71,7 +72,9 @@ function firstMessage(value: unknown): string | undefined {
 function parseError(status: number, body: unknown): ApiError {
   const fieldErrors: Record<string, string> = {};
   let detail: string | undefined;
-  if (body && typeof body === "object" && !Array.isArray(body)) {
+  // A ValidationError raised outside a field (e.g. in serializer.create) arrives as a bare list.
+  if (Array.isArray(body)) detail = firstMessage(body);
+  else if (body && typeof body === "object") {
     for (const [key, value] of Object.entries(body)) {
       const msg = firstMessage(value);
       if (!msg) continue;
@@ -130,30 +133,37 @@ export function setSessionExpiredHandler(handler: (() => void) | null) {
   onSessionExpired = handler;
 }
 
-type RequestOptions = { method?: string; body?: unknown; auth?: boolean };
+type RequestOptions = { method?: string; body?: unknown; auth?: boolean; timeoutMs?: number };
 
-async function send(path: string, { method = "GET", body, auth = true }: RequestOptions) {
+async function send(
+  path: string,
+  { method = "GET", body, auth = true, timeoutMs = TIMEOUT_MS }: RequestOptions,
+) {
   if (!BASE_URL) {
     console.warn("EXPO_PUBLIC_API_URL is not set. Copy ui/.env.example to ui/.env.");
   }
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // FormData sets its own multipart Content-Type (with the boundary); JSON bodies need ours.
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (auth) {
     const access = await readToken(ACCESS_KEY);
     if (access) headers.Authorization = `Bearer ${access}`;
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(`${BASE_URL}/api${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       signal: controller.signal,
     });
-  } catch {
-    // Offline, DNS failure, server down, or timeout.
+  } catch (err) {
+    // Offline, DNS failure, server down, or timeout. fetch also rejects for a body it can't
+    // encode, so log the real cause in development instead of hiding it behind "network".
+    if (__DEV__) console.warn(`[api] ${method} ${path} failed before a response:`, err);
     throw new ApiError("network", 0);
   } finally {
     clearTimeout(timer);
@@ -264,7 +274,11 @@ export type PreferenceSchema = {
   ordered: boolean;
   dealbreaker_allowed: boolean;
 };
-export type Schema = { preferences: PreferenceSchema[] };
+export type Choice = { value: string; label: string };
+export type Schema = {
+  preferences: PreferenceSchema[];
+  verification_document_types: Choice[];
+};
 
 /** LifestyleProfileSerializer. Answers are option values, null when skipped. */
 export type LifestyleProfile = {
@@ -305,4 +319,42 @@ export function getLifestyle(): Promise<LifestyleProfile> {
 /** GET /api/ads/my_ads/: the user's own ads, unpaginated. */
 export function getMyAds(): Promise<Ad[]> {
   return request<Ad[]>("/ads/my_ads/");
+}
+
+// ---------- ID verification ----------
+
+/** A captured or picked photo. `file` is set on web by the image picker. */
+export type Photo = { uri: string; mimeType?: string | null; file?: Blob | null };
+
+export type DocumentType = "passport" | "driving_licence" | "national_id";
+
+/** One multipart file part: native takes { uri, name, type }, web needs a real Blob. */
+async function photoPart(form: FormData, field: string, photo: Photo) {
+  const type = photo.mimeType ?? "image/jpeg";
+  const name = `${field}.${type === "image/png" ? "png" : "jpg"}`;
+  if (Platform.OS === "web") {
+    // The picker gives a File; the camera gives a data: URI, which fetch turns into a Blob.
+    const blob = photo.file ?? (await (await fetch(photo.uri)).blob());
+    form.append(field, blob, name);
+  } else {
+    // SDK 58 replaces fetch with expo/fetch, which rejects React Native's `{ uri }` parts
+    // ("Unsupported FormDataPart implementation"). expo-file-system's File is a Blob it can read.
+    form.append(field, new File(photo.uri), name);
+  }
+}
+
+/**
+ * POST /api/verification/: sends the ID photo and selfie for admin review and sets the
+ * user to `pending`. Photos are never stored by the app or returned by the API.
+ */
+export async function submitVerification(input: {
+  documentType: DocumentType;
+  idPhoto: Photo;
+  selfie: Photo;
+}): Promise<void> {
+  const form = new FormData();
+  form.append("document_type", input.documentType);
+  await photoPart(form, "id_document", input.idPhoto);
+  await photoPart(form, "selfie", input.selfie);
+  await request("/verification/", { method: "POST", body: form, timeoutMs: 60_000 });
 }

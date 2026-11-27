@@ -13,7 +13,7 @@ class VerificationRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = VerificationRequest
         fields = [
-            "id", "status", "status_display", "reviewer_notes",
+            "id", "status", "status_display", "document_type", "reviewer_notes",
             "reviewed_at", "created_at",
         ]
         read_only_fields = fields  # All read-only for user
@@ -23,7 +23,8 @@ class VerificationRequestCreateSerializer(serializers.ModelSerializer):
     """Serializer for creating verification request - includes image uploads."""
     class Meta:
         model = VerificationRequest
-        fields = ["id_document", "selfie"]
+        fields = ["document_type", "id_document", "selfie"]
+        # document_type is optional (defaults to passport) so older clients keep working.
         # Note: images are private, not returned in response
 
     def create(self, validated_data):

@@ -137,6 +137,32 @@ class VerificationTests(APITestCase):
 
     # ---- read ----
 
+    # ---- document type ----
+
+    def test_document_type_is_stored_and_returned(self):
+        res = self.client.post(SUBMIT, {**files(), "document_type": "driving_licence"}, format="multipart")
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(VerificationRequest.objects.get(user=self.user).document_type, "driving_licence")
+        self.assertEqual(self.client.get(MY_REQUESTS).data[0]["document_type"], "driving_licence")
+
+    def test_document_type_defaults_to_passport(self):
+        self.submit()
+        self.assertEqual(VerificationRequest.objects.get(user=self.user).document_type, "passport")
+
+    def test_invalid_document_type_is_refused(self):
+        res = self.client.post(SUBMIT, {**files(), "document_type": "library_card"}, format="multipart")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("document_type", res.data)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.verification_status, "unverified")
+
+    def test_schema_lists_document_types(self):
+        res = self.client.get("/api/schema/")
+        self.assertEqual(
+            [t["value"] for t in res.data["verification_document_types"]],
+            ["passport", "driving_licence", "national_id"],
+        )
+
     def test_status_reports_pending_and_notes(self):
         self.submit()
         # force_authenticate reuses this object for every request; real requests load it fresh.

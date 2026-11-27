@@ -96,7 +96,7 @@ export default function Profile() {
               <Button
                 title={rejected ? "Try again" : "Start verification"}
                 className="self-stretch"
-                onPress={() => router.push("/verify")}
+                onPress={() => router.push("/verify/document")}
               />
             </Card>
           </Section>

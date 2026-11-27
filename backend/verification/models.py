@@ -6,6 +6,8 @@ from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 from django.utils import timezone
 
+from core.preferences import VERIFICATION_DOCUMENT_TYPES
+
 
 class VerificationRequest(models.Model):
     """
@@ -22,6 +24,12 @@ class VerificationRequest(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="verification_requests",
+    )
+    document_type = models.CharField(
+        _("document type"),
+        max_length=20,
+        choices=VERIFICATION_DOCUMENT_TYPES,
+        default="passport",
     )
     id_document = models.ImageField(_("ID document"), upload_to="verification/id_docs/")
     selfie = models.ImageField(_("selfie"), upload_to="verification/selfies/")

@@ -10,6 +10,8 @@ import { colors, type ColorToken } from "@/theme/colors";
 const icons = {
   /** Buttons/Icon/Back */
   back: { box: 18, stroke: 1.5, d: ["M11.25 3.75L6 9L11.25 14.25"] },
+  /** Selected ID option (verify flow 1:1060) */
+  check: { box: 20, stroke: 1.67, d: ["M4.16667 10L8.33333 14.1667L16.6667 5.83333"] },
   /** Options dropdown */
   "chevron-down": { box: 20, stroke: 1, d: ["M5 7.5L10 12.5L15 7.5"] },
   /** Active Text button */

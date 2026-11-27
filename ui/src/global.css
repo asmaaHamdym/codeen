@@ -32,7 +32,8 @@
   --color-fg-soft: #e5e2eb; /* Text/Soft */
   --color-fg-badge: #e9e4fa; /* Text/Badge */
   --color-accent: #b6a2f2; /* Text/Accent (lavender) */
-  --color-accent-muted: #25212f; /* selected role card fill; estimated from a screenshot, not a Figma variable (prompts/04) */
+  --color-accent-muted: #25212f; /* selected role card fill; also the verify hero background (1:1606), which confirms it */
+  --color-surface-accent: #30263f; /* selected ID option, intro badge card (verify flow 1:1057, 1:1595); not a Figma variable */
   --color-verified: #a8d6b5; /* Text/Verification link */
   --color-verified-muted: #a0afb2; /* Text/Verification muted */
   --color-alert: #ee929f; /* Text/Alert */
@@ -99,6 +100,11 @@
   --text-label-counter: 12px;
   --text-label-badge: 11.5px;
 
+  /* Verify flow titles (1:1052): bold, not in the Figma type ramp (prompts/07) */
+  --text-display-title: 28px;
+  --text-display-title--line-height: 1.15; /* 32.2px */
+  --text-display-title--letter-spacing: -0.56px;
+
   /* Profile + tab bar (frame 4:1960; node values, not in the Figma type ramp, prompts/05) */
   --text-display-initial: 34px; /* bold */
   --text-display-initial--line-height: 1.4118; /* 48px */
@@ -121,12 +127,15 @@
   --text-wordmark-sm--letter-spacing: -1.04px;
 
   /* Radius */
+  --radius-xs: 2px; /* verify progress bars (1:1046); overrides Tailwind's rem-based xs */
+  --radius-frame: 10px; /* ID scan frame (1:1013) */
   --radius-sm: 14px; /* profile portrait */
   --radius-md: 16px; /* input, listing card */
   --radius-lg: 20px; /* request card */
 
   /* Shadows */
   --shadow-focus: 0 0 4px 2px rgba(182, 162, 242, 0.16); /* focused input glow (Figma Input) */
+  --shadow-scan: 0 0 12px 0 #7fe0c2; /* ID scan line glow (1:1015) */
 }
 
 /* Figma Input error state uses a 1.5px border; Tailwind only generates whole-pixel widths. */

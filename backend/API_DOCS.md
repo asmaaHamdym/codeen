@@ -51,6 +51,7 @@ Returns:
   "occupations": [{value,label}],
   "habit_tags": ["early_riser", "night_owl", ...],
   "verification_statuses": [{value,label}],
+  "verification_document_types": [{value,label}],
   "user_roles": [{value,label}]
 }
 ```
@@ -100,11 +101,13 @@ Returns:
 ### 🛡️ Verification (`/api/verification/`)
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/verification/` | Submit ID document + selfie (multipart/form-data) |
+| POST | `/verification/` | Submit `document_type` + `id_document` + `selfie` (multipart/form-data). Sets the user to `pending`. |
 | GET | `/verification/status/` | Current verification status |
 | GET | `/verification/my-requests/` | History of requests |
 
 **Status values**: `unverified`, `pending`, `verified`, `rejected`
+
+**`document_type`** (optional, default `passport`): `passport`, `driving_licence`, `national_id`; labels in `/schema/` → `verification_document_types`.
 
 ### 📝 Reviews & Reports (`/api/reviews/`, `/api/reports/`)
 | Method | Endpoint | Description |

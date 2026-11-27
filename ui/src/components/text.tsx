@@ -23,6 +23,7 @@ const variants = {
   "label-counter-strong": "font-inter-bold text-label-counter-strong",
   "label-counter": "font-inter text-label-counter",
   "label-badge": "font-inter-bold text-label-badge",
+  "display-title": "font-inter-bold text-display-title",
   "display-initial": "font-inter-bold text-display-initial",
   "display-name": "font-inter-bold text-display-name",
   "label-meta": "font-inter text-label-meta",

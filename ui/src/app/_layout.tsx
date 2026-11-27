@@ -70,10 +70,7 @@ function RootNavigator() {
 
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="verify"
-          options={{ headerShown: true, title: "Verification", headerBackTitle: "Back" }}
-        />
+        <Stack.Screen name="verify" />
       </Stack.Protected>
 
       {/* Dev-only; reachable by URL, never linked. */}

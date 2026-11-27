@@ -195,6 +195,13 @@ VERIFICATION_STATUSES = [
     ("rejected", "Rejected"),
 ]
 
+# ID types a user can verify with (verification.VerificationRequest.document_type).
+VERIFICATION_DOCUMENT_TYPES = [
+    ("passport", "Passport"),
+    ("driving_licence", "Driving licence"),
+    ("national_id", "National ID card"),
+]
+
 USER_ROLES = [
     ("seeker", "Seeker"),
     ("host", "Host"),
@@ -254,6 +261,7 @@ def schema_for_api() -> Dict[str, Any]:
         "occupations": [{"value": v, "label": l} for v, l in OCCUPATIONS],
         "habit_tags": HABIT_TAGS,
         "verification_statuses": [{"value": v, "label": l} for v, l in VERIFICATION_STATUSES],
+        "verification_document_types": [{"value": v, "label": l} for v, l in VERIFICATION_DOCUMENT_TYPES],
         "user_roles": [{"value": v, "label": l} for v, l in USER_ROLES],
     }
 
