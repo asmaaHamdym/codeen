@@ -9,6 +9,7 @@
 export const colors = {
   background: "#101012",
   surface: "#202023",
+  borderStrong: "#A8A7AF",
   fg: "#F4F3F7",
   fgSecondary: "#A8A7AF",
   fgTertiary: "#C7C4CD",

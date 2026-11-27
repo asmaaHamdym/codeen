@@ -37,10 +37,13 @@ ui/        Expo + React Native app (this folder), talks only to the API
 
 ## Matching
 
-- The shared preference schema lives in `backend/core/preferences.py` (fields, options, weights, dealbreaker flag). The app fetches it from `GET /api/schema/` and builds the questionnaire, listing tags and filter chips from it. Never hardcode or copy preference lists into the app. One exception: `src/lib/lifestyle-labels.ts` holds display-only emoji + short chip labels per option value, falls back to the schema label, and is never used for logic.
+- The shared preference schema lives in `backend/core/preferences.py` (fields, options, weights, dealbreaker flag). The app fetches it from `GET /api/schema/` and builds the questionnaire, listing tags and filter chips from it. Never hardcode or copy preference lists into the app. One exception: `src/lib/lifestyle-labels.ts` holds display-only copy (emoji + short chip labels per option value, and question wording per preference), falls back to the schema label, and is never used for logic.
 - Scoring runs on the backend only. Each preference has a weight (for example halal kitchen = 5, quiet hours = 3, pets = 1). Dealbreakers are hard filters. For each remaining preference: exact match = full points, close = partial, opposite = zero. Sum weighted points, divide by the maximum, show a percentage.
 - The API returns `match_percent` and `match_breakdown`; the app renders the "why you match" breakdown from that and never recalculates the score.
 - Scoring must stay transparent and explainable.
+- The lifestyle questionnaire (`src/app/lifestyle/[step].tsx`, 8 schema-driven questions with Skip and a Must-have toggle, saved per question via `PATCH /api/profile/lifestyle/`) opens once after sign-up (`/lifestyle/1?from=signup`, triggered by `consumeNewAccount()` in `(tabs)/_layout`) and from Profile (empty-state button, Edit → `?from=profile`). Signup ends at the verify intro, or Search if everything was skipped; edit ends back on Profile.
+- Browsing listings never requires answers. Showing a match % or "why you match", and sending a request, require all 8 answers (`completion_percentage === 100`); until then show "Answer the lifestyle questions to see your match" with a link to the questionnaire. Build this into the Search, listing and Requests screens. (Scores over a partial overlap are misleading: one shared answer can read 100%.)
+- Candidate extra questions (not built; decide before seeding demo data, since weights must total 100 and every match % shifts): **male visitors** (who visits, not just how often; first pick), **overnight guests**, and maybe **social style** (share meals/iftar vs keep to ourselves). Adding one is backend work (`core/preferences.py`, model fields + migration, rebalanced weights, matching tests) plus a question line in `lifestyle-labels.ts`; existing users drop below the all-answers rule until they answer it.
 
 ## ID verification
 

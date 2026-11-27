@@ -67,3 +67,25 @@ export function lifestyleChips(
     return [{ key: pref.key, label }];
   });
 }
+
+/**
+ * Question wording per preference key, for the questionnaire (prompts/08). Same display-copy
+ * exception as the chips above. Prayer is from Figma 1:1633; the other 7 were written here in
+ * the same voice and need designer sign-off. Keys missing here fall back to the schema label.
+ */
+const questions: Record<string, { emoji: string; question: string }> = {
+  prayer: { emoji: "🕌", question: "How central is prayer to your day?" }, // Figma
+  kitchen: { emoji: "🍽️", question: "How do you keep your kitchen?" },
+  cleanliness: { emoji: "🧼", question: "How tidy do you keep your space?" },
+  sleep: { emoji: "🌙", question: "What does your sleep schedule look like?" },
+  guests: { emoji: "👋", question: "How often do you have guests over?" },
+  smoking: { emoji: "🚭", question: "Do you smoke?" },
+  pets: { emoji: "🐈", question: "How do you feel about pets?" },
+  noise: { emoji: "🔈", question: "What kind of home atmosphere suits you?" },
+};
+
+/** Title for a questionnaire step: "🕌 How central is prayer to your day?" */
+export function questionTitle(pref: PreferenceSchema): string {
+  const q = questions[pref.key];
+  return q ? `${q.emoji} ${q.question}` : pref.label;
+}

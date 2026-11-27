@@ -43,6 +43,9 @@ export default function Profile() {
     return lifestyleChips(schema.preferences, answers);
   });
 
+  const openQuestionnaire = () =>
+    router.push({ pathname: "/lifestyle/[step]", params: { step: "1", from: "profile" } });
+
   if (!user) return null;
   const status = statusLine[user.verification_status];
   const canVerify = user.verification_status === "unverified" || user.verification_status === "rejected";
@@ -139,13 +142,34 @@ export default function Profile() {
           </Loadable>
         </Section>
 
-        <Section title="My lifestyle">
+        <Section
+          title="My lifestyle"
+          action={
+            // Edit (Figma 1:91) appears once there's something to edit.
+            lifestyle.data && lifestyle.data.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Edit my lifestyle"
+                hitSlop={8}
+                onPress={openQuestionnaire}
+                className="active:opacity-70"
+              >
+                <Text variant="label" tone="accent">
+                  Edit
+                </Text>
+              </Pressable>
+            ) : null
+          }
+        >
           <Loadable state={lifestyle} errorMessage="Couldn't load your lifestyle answers.">
             {(chips) =>
               chips.length === 0 ? (
-                <Text variant="body-secondary" tone="tertiary">
-                  You haven’t answered the lifestyle questions yet.
-                </Text>
+                <View className="gap-3">
+                  <Text variant="body-secondary" tone="tertiary">
+                    You haven’t answered the lifestyle questions yet.
+                  </Text>
+                  <Button title="Answer the questions" onPress={openQuestionnaire} />
+                </View>
               ) : (
                 <View className="flex-row flex-wrap gap-2.5">
                   {chips.map((chip) => (
@@ -186,12 +210,24 @@ export default function Profile() {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  /** Optional control on the right of the heading, e.g. Edit. */
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <View className="gap-4">
-      <Text variant="heading-card" accessibilityRole="header">
-        {title}
-      </Text>
+      <View className="flex-row items-center justify-between">
+        <Text variant="heading-card" accessibilityRole="header">
+          {title}
+        </Text>
+        {action}
+      </View>
       {children}
     </View>
   );

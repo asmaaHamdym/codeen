@@ -71,6 +71,7 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="verify" />
+        <Stack.Screen name="lifestyle" />
       </Stack.Protected>
 
       {/* Dev-only; reachable by URL, never linked. */}

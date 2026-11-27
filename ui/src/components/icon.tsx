@@ -8,6 +8,8 @@ import { colors, type ColorToken } from "@/theme/colors";
  * Each keeps its Figma viewBox, default size and stroke width; color comes from tokens.
  */
 const icons = {
+  /** Questionnaire Next (1:1651) */
+  "arrow-right": { box: 24, stroke: 2, d: ["M5 12H19M13 18L19 12L13 6"] },
   /** Buttons/Icon/Back */
   back: { box: 18, stroke: 1.5, d: ["M11.25 3.75L6 9L11.25 14.25"] },
   /** Selected ID option (verify flow 1:1060) */

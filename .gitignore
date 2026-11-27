@@ -11,3 +11,5 @@ __pycache__/
 staticfiles
 .vscode/
 *.log 
+# Uploaded media (ID photos, selfies, ad photos): local dev only, never commit
+backend/media/

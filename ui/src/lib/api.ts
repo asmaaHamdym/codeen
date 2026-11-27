@@ -316,6 +316,11 @@ export function getLifestyle(): Promise<LifestyleProfile> {
   return request<LifestyleProfile>("/profile/lifestyle/");
 }
 
+/** PATCH /api/profile/lifestyle/: partial update, e.g. { prayer: "five_daily", prayer_dealbreaker: true }. */
+export function updateLifestyle(patch: Record<string, string | boolean | null>): Promise<unknown> {
+  return request("/profile/lifestyle/", { method: "PATCH", body: patch });
+}
+
 /** GET /api/ads/my_ads/: the user's own ads, unpaginated. */
 export function getMyAds(): Promise<Ad[]> {
   return request<Ad[]>("/ads/my_ads/");
