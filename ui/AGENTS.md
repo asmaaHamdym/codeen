@@ -32,6 +32,7 @@ ui/        Expo + React Native app (this folder), talks only to the API
 - **Admin:** Django admin handles ID review, reports and moderation. No admin screens in the app.
 - **API base URL:** `EXPO_PUBLIC_API_URL`. It is public, so only the URL goes there, never a secret.
 - **Styling:** NativeWind v5 release candidate with Tailwind CSS v4: style with `className`, not `StyleSheet`. Theme tokens are defined in CSS (`src/global.css`); there is no `tailwind.config.js`. `nativewind` and `react-native-css` are pinned to matching exact RC versions, and `lightningcss` is pinned through `overrides` in `package.json`; upgrade them together and only on purpose. Check the v5 docs (https://www.nativewind.dev/v5), not v4 examples.
+- **Design system:** tokens come from Figma file `2BLf9XpQfCQCYErpbHtW5y` (`Roommates/*` variables) and live in the `@theme` block of `src/global.css`: colors, Inter font families, `--text-*` type styles, radii, and `--spacing: 4px` (so `p-4` = 16). Use `<Text variant tone>` for all text and `Button` / `IconButton` / `Card` from `src/components/`; `className` on them is for layout only, never color or type. Never use a hex value, an arbitrary `[..]` value or `fontWeight` outside `global.css`. `src/theme/colors.ts` mirrors only colors needed as JS props and must match `global.css`. The app is dark only. Details and Figma conflicts: `prompts/03-design-system.md`.
 
 ## Matching
 

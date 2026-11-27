@@ -1,0 +1,60 @@
+import { Text as RNText, type TextProps as RNTextProps } from "react-native";
+
+/** Figma "Typography/*" text styles. Family + size/line height/tracking tokens from global.css. */
+const variants = {
+  "heading-profile": "font-inter-bold text-heading-profile",
+  "heading-listing": "font-inter-bold text-heading-listing",
+  "display-price": "font-inter-bold text-display-price",
+  "heading-card": "font-inter-bold text-heading-card",
+  "display-match": "font-inter-bold text-display-match",
+  "label-stat": "font-inter-bold text-label-stat",
+  "heading-section": "font-inter-semibold text-heading-section",
+  "label-strong": "font-inter-bold text-label-strong",
+  "body-emphasis": "font-inter-medium text-body-emphasis",
+  body: "font-inter text-body",
+  "label-button": "font-inter-semibold text-label-button",
+  "label-chip": "font-inter-medium text-label-chip",
+  label: "font-inter-semibold text-label",
+  "label-match": "font-inter-bold text-label-match",
+  link: "font-inter-bold text-link",
+  "label-helper": "font-inter-medium text-label-helper",
+  "body-secondary": "font-inter text-body-secondary",
+  "label-helper-heading": "font-inter-semibold text-label-helper-heading",
+  "label-counter-strong": "font-inter-bold text-label-counter-strong",
+  "label-counter": "font-inter text-label-counter",
+  "label-badge": "font-inter-bold text-label-badge",
+} as const;
+
+/** Text colors. A prop rather than className so the default color never fights an override. */
+const tones = {
+  fg: "text-fg",
+  secondary: "text-fg-secondary",
+  tertiary: "text-fg-tertiary",
+  soft: "text-fg-soft",
+  badge: "text-fg-badge",
+  accent: "text-accent",
+  verified: "text-verified",
+  "verified-muted": "text-verified-muted",
+  alert: "text-alert",
+  "on-primary": "text-on-primary",
+  white: "text-white",
+} as const;
+
+export type TextVariant = keyof typeof variants;
+export type TextTone = keyof typeof tones;
+
+export type TextProps = RNTextProps & {
+  variant?: TextVariant;
+  tone?: TextTone;
+  /** Layout only (margins, flex, alignment). Use `variant` and `tone` for type and color. */
+  className?: string;
+};
+
+export function Text({ variant = "body", tone = "fg", className, ...props }: TextProps) {
+  return (
+    <RNText
+      className={`${variants[variant]} ${tones[tone]} ${className ?? ""}`}
+      {...props}
+    />
+  );
+}

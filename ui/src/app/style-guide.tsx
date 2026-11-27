@@ -1,0 +1,207 @@
+/**
+ * TEMPORARY style-guide screen for checking the design system against Figma
+ * (prompts/03-design-system.md). Replace it with the first real screen.
+ */
+import { ScrollView, View } from "react-native";
+
+import { Button } from "@/components/button";
+import { Card } from "@/components/card";
+import { Icon, type IconName } from "@/components/icon";
+import { IconButton } from "@/components/icon-button";
+import { Text, type TextVariant } from "@/components/text";
+
+const textVariants: TextVariant[] = [
+  "heading-profile",
+  "heading-listing",
+  "display-price",
+  "heading-card",
+  "display-match",
+  "label-stat",
+  "heading-section",
+  "label-strong",
+  "body-emphasis",
+  "body",
+  "label-button",
+  "label-chip",
+  "label",
+  "label-match",
+  "link",
+  "label-helper",
+  "body-secondary",
+  "label-helper-heading",
+  "label-counter-strong",
+  "label-counter",
+  "label-badge",
+];
+
+// Literal class strings so Tailwind generates them.
+const swatches = [
+  ["background", "bg-background"],
+  ["surface", "bg-surface"],
+  ["surface-raised", "bg-surface-raised"],
+  ["surface-inset", "bg-surface-inset"],
+  ["border", "bg-border"],
+  ["border-subtle", "bg-border-subtle"],
+  ["border-strong", "bg-border-strong"],
+  ["fg", "bg-fg"],
+  ["fg-secondary", "bg-fg-secondary"],
+  ["fg-tertiary", "bg-fg-tertiary"],
+  ["fg-soft", "bg-fg-soft"],
+  ["fg-badge", "bg-fg-badge"],
+  ["accent", "bg-accent"],
+  ["primary", "bg-primary"],
+  ["on-primary", "bg-on-primary"],
+  ["verified", "bg-verified"],
+  ["verified-muted", "bg-verified-muted"],
+  ["alert", "bg-alert"],
+] as const;
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View className="gap-3">
+      <Text variant="heading-card">{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+const iconNames: IconName[] = [
+  "back",
+  "chevron-down",
+  "copy",
+  "heart",
+  "link",
+  "location",
+  "search",
+  "mail",
+  "user",
+  "plus",
+];
+
+export default function StyleGuide() {
+  return (
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="px-5 py-6 gap-8"
+    >
+      <Section title="Typography">
+        {textVariants.map((variant) => (
+          <View key={variant} className="gap-1">
+            <Text variant="label-counter" tone="secondary">
+              {variant}
+            </Text>
+            <Text variant={variant}>Zainab H., 24 · £780</Text>
+          </View>
+        ))}
+      </Section>
+
+      <Section title="Colors">
+        <View className="flex-row flex-wrap gap-3">
+          {swatches.map(([name, bg]) => (
+            <View key={name} className="w-24 gap-1">
+              <View className={`h-12 rounded-sm border border-border-subtle ${bg}`} />
+              <Text variant="label-counter" tone="secondary">
+                {name}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </Section>
+
+      <Section title="Buttons">
+        <Button title="Button" />
+        <Button
+          title="Button"
+          variant="secondary"
+          icon={<Icon name="link" color="background" />}
+        />
+        <View className="flex-row flex-wrap items-center gap-2.5">
+          <Button title="Button" size="md" />
+          <Button
+            title="Button"
+            variant="secondary"
+            size="md"
+            icon={<Icon name="link" color="background" />}
+          />
+          <Button
+            title="Button"
+            variant="outline"
+            size="sm"
+            icon={<Icon name="copy" />}
+          />
+          <Button title="Button" size="sm" disabled />
+          <Button title="Loading" size="md" loading />
+        </View>
+        <View className="flex-row items-center gap-2.5">
+          <Button title="Reset" variant="ghost" />
+          <Button title="Show 5 users" className="flex-1" />
+        </View>
+      </Section>
+
+      <Section title="Icon buttons">
+        <View className="flex-row gap-12">
+          <IconButton accessibilityLabel="Back">
+            <Icon name="back" />
+          </IconButton>
+          <IconButton accessibilityLabel="Save">
+            <Icon name="heart" />
+          </IconButton>
+          <IconButton accessibilityLabel="Search" variant="strong">
+            <Icon name="search" size={18} strokeWidth={1.5} />
+          </IconButton>
+        </View>
+      </Section>
+
+      <Section title="Icons">
+        <View className="flex-row flex-wrap gap-4">
+          {iconNames.map((name) => (
+            <View key={name} className="w-14 items-center gap-1">
+              <Icon name={name} />
+              <Text variant="label-counter" tone="secondary">
+                {name}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <View className="flex-row gap-4">
+          <Icon name="search" color="fg" />
+          <Icon name="heart" size={23} strokeWidth={1} color="fgSecondary" />
+          <Icon name="mail" color="fgSecondary" />
+          <Icon name="user" color="fgSecondary" />
+          <Icon name="plus" color="fgSecondary" />
+        </View>
+      </Section>
+
+      <Section title="Card">
+        <Card>
+          <View className="flex-row gap-3">
+            <View className="size-18 rounded-sm bg-accent" />
+            <View className="flex-1 gap-0.5">
+              <Text variant="label-stat">Iman T., 27</Text>
+              <Text variant="label-counter" tone="secondary">
+                London E17
+              </Text>
+              <View className="flex-row items-center justify-between">
+                <Text variant="label-helper-heading">£650 /mo</Text>
+                <Text variant="label-match" tone="accent">
+                  85% match
+                </Text>
+              </View>
+            </View>
+          </View>
+          <View>
+            <Text variant="label-counter-strong">Student · Looking for one room</Text>
+            <Text variant="label-counter" tone="secondary">
+              Available from 15 Dec
+            </Text>
+          </View>
+          <View className="h-px bg-border" />
+          <View className="flex-row items-center justify-between">
+            <Text variant="label-counter-strong">Your request is pending</Text>
+            <Button title="Check it" variant="outline" size="sm" />
+          </View>
+        </Card>
+      </Section>
+    </ScrollView>
+  );
+}
