@@ -6,6 +6,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db.models import Q
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from .models import Ad, AdPhoto, Favorite
 from .serializers import (
     AdSerializer, AdListSerializer, AdCreateUpdateSerializer,
@@ -13,6 +14,7 @@ from .serializers import (
     FavoriteSerializer, FavoriteCreateSerializer,
 )
 from matching.utils import get_matches_for_ads
+from .filters import TAG_FILTER_PARAMETERS, filter_by_tags
 
 
 class IsOwnerOrReadOnly(permissions.BasePermission):
@@ -22,6 +24,7 @@ class IsOwnerOrReadOnly(permissions.BasePermission):
         return obj.owner == request.user
 
 
+@extend_schema_view(list=extend_schema(parameters=TAG_FILTER_PARAMETERS))
 class AdViewSet(viewsets.ModelViewSet):
     """
     Ads API:
@@ -44,8 +47,7 @@ class AdViewSet(viewsets.ModelViewSet):
         "price_per_month": ["gte", "lte"],
         "available_from": ["gte", "lte"],
         "occupation": ["exact"],
-        "amenities": ["contains"],
-        "habit_tags": ["contains"],
+        # amenities / habit_tags: JSON lists, filtered in get_queryset (ads/filters.py)
     }
     search_fields = ["title", "description", "area"]
     ordering_fields = ["price_per_month", "available_from", "created_at", "views_count"]
@@ -59,7 +61,7 @@ class AdViewSet(viewsets.ModelViewSet):
         return AdSerializer
 
     def get_queryset(self):
-        queryset = super().get_queryset()
+        queryset = filter_by_tags(super().get_queryset(), self.request.query_params)
 
         # For list view, also allow filtering by owner's verification status
         verified_only = self.request.query_params.get("verified_only")

@@ -8,11 +8,14 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django.db.models import Q
 from ads.models import Ad
 from ads.serializers import AdListSerializer
+from ads.filters import TAG_FILTER_PARAMETERS, filter_by_tags
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from matching.utils import get_matches_for_ads
 from .models import Review, Report
 from .serializers import ReviewSerializer, ReviewCreateSerializer, ReportSerializer, ReportCreateSerializer
 
 
+@extend_schema_view(list=extend_schema(parameters=TAG_FILTER_PARAMETERS))
 class RecommendationViewSet(viewsets.ReadOnlyModelViewSet):
     """
     GET /api/recommendations/
@@ -29,8 +32,7 @@ class RecommendationViewSet(viewsets.ReadOnlyModelViewSet):
         "price_per_month": ["gte", "lte"],
         "available_from": ["gte", "lte"],
         "occupation": ["exact"],
-        "amenities": ["contains"],
-        "habit_tags": ["contains"],
+        # amenities / habit_tags: JSON lists, filtered in get_queryset (ads/filters.py)
     }
     search_fields = ["title", "description", "area"]
     ordering_fields = ["price_per_month", "available_from", "created_at", "views_count"]
@@ -45,7 +47,7 @@ class RecommendationViewSet(viewsets.ReadOnlyModelViewSet):
         if ad_type in [Ad.AdType.ROOM_AD, Ad.AdType.LOOKING_FOR_ROOM]:
             queryset = queryset.filter(ad_type=ad_type)
 
-        return queryset
+        return filter_by_tags(queryset, self.request.query_params)
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
