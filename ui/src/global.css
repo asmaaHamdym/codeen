@@ -46,6 +46,8 @@
   --font-inter-medium: Inter_500Medium;
   --font-inter-semibold: Inter_600SemiBold;
   --font-inter-bold: Inter_700Bold;
+  /* Brand: used only by <Wordmark /> */
+  --font-wordmark: PlayfairDisplay_700Bold;
 
   /* Type styles (size / line height / tracking). Family is applied by <Text variant>.
      Figma "Auto" line height = none set. */
@@ -88,8 +90,24 @@
   --text-label-counter: 12px;
   --text-label-badge: 11.5px;
 
+  /* Input field text (Figma Input: Inter Regular 16 / normal line height) */
+  --text-input: 16px;
+
+  /* Wordmark (Playfair Display Bold), not in the Figma ramp */
+  --text-wordmark-lg: 40px;
+  --text-wordmark-lg--letter-spacing: -0.4px;
+  --text-wordmark-sm: 24px;
+
   /* Radius */
   --radius-sm: 14px; /* profile portrait */
   --radius-md: 16px; /* input, listing card */
   --radius-lg: 20px; /* request card */
+
+  /* Shadows */
+  --shadow-focus: 0 0 4px 2px rgba(182, 162, 242, 0.16); /* focused input glow (Figma Input) */
+}
+
+/* Figma Input error state uses a 1.5px border; Tailwind only generates whole-pixel widths. */
+@utility border-hairline-strong {
+  border-width: 1.5px;
 }

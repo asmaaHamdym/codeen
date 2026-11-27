@@ -1,3 +1,4 @@
+import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { colors, type ColorToken } from "@/theme/colors";
@@ -85,25 +86,22 @@ export function Icon({ name, size, color = "fg", strokeWidth }: IconProps) {
   // Stroke is drawn in viewBox units; convert so the rendered width stays as specified.
   const stroke = (strokeWidth ?? icon.stroke) * (icon.box / px);
 
+  // aria-hidden on a View maps to the right prop on iOS, Android and web; Svg would leak
+  // the native-only accessibility props into the DOM.
   return (
-    <Svg
-      width={px}
-      height={px}
-      viewBox={`0 0 ${icon.box} ${icon.box}`}
-      fill="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      {icon.d.map((d) => (
-        <Path
-          key={d}
-          d={d}
-          stroke={colors[color]}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ))}
-    </Svg>
+    <View aria-hidden>
+      <Svg width={px} height={px} viewBox={`0 0 ${icon.box} ${icon.box}`} fill="none">
+        {icon.d.map((d) => (
+          <Path
+            key={d}
+            d={d}
+            stroke={colors[color]}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
+      </Svg>
+    </View>
   );
 }

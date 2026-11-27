@@ -2,13 +2,16 @@
  * Dev-only style guide for checking the design system against Figma
  * (prompts/03-design-system.md). Not linked from the app; open /style-guide.
  */
+import { useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Icon, type IconName } from "@/components/icon";
+import { Input } from "@/components/input";
 import { IconButton } from "@/components/icon-button";
 import { Text, type TextVariant } from "@/components/text";
+import { Wordmark } from "@/components/wordmark";
 
 const textVariants: TextVariant[] = [
   "heading-profile",
@@ -65,6 +68,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+// Live field: tap it to see the focused state.
+function InputDemo() {
+  const [name, setName] = useState("");
+  return (
+    <Input label="Full name" placeholder="Full name" value={name} onChangeText={setName} />
+  );
+}
+
 const iconNames: IconName[] = [
   "back",
   "chevron-down",
@@ -84,6 +95,11 @@ export default function StyleGuide() {
       className="flex-1 bg-background"
       contentContainerClassName="px-5 py-6 gap-8"
     >
+      <Section title="Wordmark">
+        <Wordmark />
+        <Wordmark size="sm" />
+      </Section>
+
       <Section title="Typography">
         {textVariants.map((variant) => (
           <View key={variant} className="gap-1">
@@ -136,6 +152,18 @@ export default function StyleGuide() {
           <Button title="Reset" variant="ghost" />
           <Button title="Show 5 users" className="flex-1" />
         </View>
+      </Section>
+
+      <Section title="Inputs">
+        <InputDemo />
+        <Input label="Full name" placeholder="Full name" value="Zainab Hassan" />
+        <Input
+          label="Full name"
+          placeholder="Full name"
+          value="Zainab"
+          error="Please enter your full name."
+        />
+        <Input label="Full name" placeholder="Full name" disabled />
       </Section>
 
       <Section title="Icon buttons">
