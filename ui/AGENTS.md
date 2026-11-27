@@ -27,7 +27,8 @@ backend/   Django + DRF API (source of truth for all data and logic)
 ui/        Expo + React Native app (this folder), talks only to the API
 ```
 
-- **Backend:** Django, Django REST Framework, simplejwt, PostgreSQL (Neon or Supabase), hosted on Render, photos on Cloudflare R2 (private bucket, signed URLs). See `backend/API_DOCS.md` and Swagger at `/api/docs/`.
+- **Backend:** Django, Django REST Framework, simplejwt, PostgreSQL on Neon, hosted on Render, photos on Cloudflare R2 (private bucket, signed URLs). See `backend/API_DOCS.md` and Swagger at `/api/docs/`.
+- **Deploy:** `render.yaml` (Blueprint, free plan, auto-deploy on commit). `backend/build.sh` installs `requirements.txt`, runs collectstatic and migrate, and seeds once when `SEED_DEMO_DATA=true` and there are no ads. Secrets (`DATABASE_URL`, R2 keys) are entered on the Render dashboard only. Free services sleep after 15 idle minutes (about 1 minute to wake), so open the app before a demo. No keep-alive pinger: the repo is private and it would use up the org's Actions minutes. Django 6 reads only `STORAGES`, not `STATICFILES_STORAGE`/`DEFAULT_FILE_STORAGE`. Seed listing photos are real Unsplash/Pexels photos in `backend/ads/seed_photos/`, credited in `CREDITS.md`. Two `home-NN` sets show the room plus the shared kitchen, lounge and bathroom of one flat. Eight `room-NN` folders hold a single bedroom photo each. Every room ad gets one set with the bedroom first. Full homes are used first, and no set repeats until all are used. Ads rent a room in a shared home, so photos must show ordinary rooms, not renders or luxury interiors.
 - **Auth:** simplejwt. `POST /api/auth/login/` returns `access`, `refresh` and `user`; `POST /api/auth/register/` needs `password_confirm` and returns only the user (no tokens), so the app logs in right after. `/api/auth/refresh/` rotates the refresh token, so store the new one. All of it lives in `src/lib/api.ts` (client, tokens, single-flight refresh, typed `ApiError`) and `src/lib/auth.tsx` (`AuthProvider` / `useAuth`). Tokens go in `expo-secure-store` (never AsyncStorage); on web, where Secure Store doesn't exist, they stay in memory for the session. The client sends `Authorization: Bearer <access>` and refreshes once on a 401 before signing out. Role (`seeker` or `host`) lives on the Django `User`.
 - **Routing:** signed out: `welcome` (temporary onboarding) and `auth?mode=signup|login`, in one `Stack.Protected` group. Signed in: the `(tabs)` group and `verify`, in the other. `(tabs)` uses `Tabs` from `expo-router/js-tabs` (the `expo-router` export is deprecated) with the custom floating `TabBar`; Search is `(tabs)/index` so the tabs own `/` and sign-in lands there. Keep `/` out of the signed-out group: if both groups own it, the guard lands on `/(tabs)` (unmatched), and a `<Redirect>` there loops on logout. `style-guide` is dev-only, reachable by URL.
 - **Admin:** Django admin handles ID review, reports and moderation. No admin screens in the app.
@@ -63,7 +64,7 @@ npx expo install --fix      # fix incompatible package versions
 npx eas-cli@latest <cmd>    # EAS builds, submits, and updates (use instead of bare `eas`)
 ```
 
-Backend (run in `backend/` with the venv active): `python manage.py runserver 0.0.0.0:8000` (so a phone on the same Wi-Fi can reach it), `python manage.py migrate`, `python manage.py seed_data`, `python manage.py test`.
+Backend (run in `backend/` with the venv active): `python manage.py runserver 0.0.0.0:8000` (so a phone on the same Wi-Fi can reach it), `python manage.py migrate`, `python manage.py seed_data` (`--clear` wipes ads, photos and non-admin users first), `python manage.py test`.
 
 ## Expo
 

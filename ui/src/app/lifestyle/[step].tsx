@@ -7,6 +7,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Button } from "@/components/button";
 import { FormAlert } from "@/components/form-alert";
 import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/icon-button";
@@ -17,6 +18,13 @@ import { questionTitle } from "@/lib/lifestyle-labels";
 import { colors } from "@/theme/colors";
 
 export default function LifestyleQuestion() {
+  const { step } = useLocalSearchParams<{ step: string }>();
+  // Keyed by step: if the URL changes the step on the same screen (web back/forward, a deep
+  // link), React rebuilds the question with that step's saved answer instead of keeping state.
+  return <Question key={step} />;
+}
+
+function Question() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -39,6 +47,10 @@ export default function LifestyleQuestion() {
   const clearing = value === null && answers[pref.key].value !== null;
   const canSave = value !== null || clearing;
   const last = step === total;
+
+  // Opened mid-flow by a deep link or reload, there's no previous screen: close the flow instead.
+  const goBack = () =>
+    router.canGoBack() ? router.back() : router.replace(from === "profile" ? "/profile" : "/");
 
   /** Where the flow goes after the last question. */
   const finish = (answeredAny: boolean) => {
@@ -78,7 +90,7 @@ export default function LifestyleQuestion() {
     >
       {/* Top row (1:1621): back, progress, skip */}
       <View className="flex-row items-center gap-2.5 pb-6.5">
-        <IconButton accessibilityLabel={step === 1 ? "Close" : "Back"} onPress={() => router.back()}>
+        <IconButton accessibilityLabel={step === 1 ? "Close" : "Back"} onPress={goBack}>
           <Icon name="back" />
         </IconButton>
         <View
@@ -98,14 +110,14 @@ export default function LifestyleQuestion() {
 
       <ScrollView className="flex-1" contentContainerClassName="pb-4">
         <Text variant="body-secondary" tone="secondary">
-          🌙 Your lifestyle · {step} of {total}
+          Your lifestyle · {step} of {total}
         </Text>
-        <Text variant="display-title" accessibilityRole="header" className="py-2">
+        <Text variant="display-title" accessibilityRole="header" className="py-2 pt-4">
           {questionTitle(pref)}
         </Text>
-        <Text tone="secondary" className="mb-4">
-          {isHost ? "Describe your home as it is." : "Describe how you live."} Weighted {pref.weight}% in
-          your matches. Shown to people you match with.
+        <Text tone="secondary" className="mb-4 py-4">
+          {isHost ? "Describe your home as it is." : "Describe how you live."} Weighted{" "}
+          {pref.weight}% in your matches. Shown to people you match with.
         </Text>
 
         <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
@@ -118,7 +130,7 @@ export default function LifestyleQuestion() {
                 accessibilityState={{ checked: selected }}
                 // Tapping the selected answer clears it.
                 onPress={() => setValue(selected ? null : option.value)}
-                className={`rounded-full border px-3.5 py-2 active:opacity-70 ${
+                className={`rounded-full border px-3.5 py-2 active:opacity-70 mb-2 ${
                   selected ? "border-accent bg-surface-accent" : "border-border-strong bg-surface"
                 }`}
               >
@@ -159,26 +171,34 @@ export default function LifestyleQuestion() {
       )}
 
       {/* Bottom bar (1:1647) */}
-      <View className="flex-row items-center justify-between pt-6">
-        <Text variant="body-secondary" tone="secondary">
-          {value ? "Selected" : clearing ? "Answer cleared" : "Pick one, or skip"}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={last ? "Finish" : "Next"}
-          accessibilityState={{ disabled: !canSave || saving, busy: saving }}
-          disabled={!canSave || saving}
-          onPress={next}
-          className={`size-14 items-center justify-center rounded-full bg-primary active:opacity-70 ${
-            !canSave ? "opacity-40" : ""
-          }`}
-        >
-          {saving ? (
-            <ActivityIndicator color={colors.onPrimary} />
-          ) : (
-            <Icon name="arrow-right" color="onPrimary" />
-          )}
-        </Pressable>
+      <View className="flex-row items-center justify-end pt-6">
+        {last ? (
+          // Last question: a labelled button reads as the end of the flow, where an arrow implies more.
+          <Button
+            title="Finish"
+            className="px-8"
+            disabled={!canSave}
+            loading={saving}
+            onPress={next}
+          />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Next"
+            accessibilityState={{ disabled: !canSave || saving, busy: saving }}
+            disabled={!canSave || saving}
+            onPress={next}
+            className={`size-14 items-center justify-center rounded-full bg-primary active:opacity-70 ${
+              !canSave ? "opacity-40" : ""
+            }`}
+          >
+            {saving ? (
+              <ActivityIndicator color={colors.onPrimary} />
+            ) : (
+              <Icon name="arrow-right" color="onPrimary" />
+            )}
+          </Pressable>
+        )}
       </View>
     </View>
   );

@@ -4,7 +4,9 @@ Creates 10 users with complete lifestyle profiles and 15-20 ads.
 """
 import random
 from decimal import Decimal
+from pathlib import Path
 
+from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -18,6 +20,9 @@ from core.preferences import (
 )
 
 User = get_user_model()
+
+# One folder per home (home-01/, home-02/, ...), its photos named so the bedroom sorts first.
+SEED_PHOTOS_DIR = Path(__file__).resolve().parents[2] / "seed_photos"
 
 
 class Command(BaseCommand):
@@ -41,10 +46,18 @@ class Command(BaseCommand):
             action="store_true",
             help="Clear existing data before seeding",
         )
+        parser.add_argument(
+            "--photos-dir",
+            type=Path,
+            default=SEED_PHOTOS_DIR,
+            help="Folder of property photo sets (default: ads/seed_photos)",
+        )
 
     def handle(self, *args, **options):
         if options["clear"]:
             self.stdout.write("Clearing existing data...")
+            for photo in AdPhoto.objects.all():
+                photo.image.delete(save=False)  # Django never deletes files on its own
             Ad.objects.all().delete()
             LifestyleProfile.objects.all().delete()
             User.objects.exclude(is_superuser=True).delete()
@@ -114,6 +127,11 @@ class Command(BaseCommand):
 
             users.append(user)
             self.stdout.write(f"  Created {user.display_name} ({user.role}) - {profile.completion_percentage}% complete")
+
+        photo_sets = self.load_photo_sets(options["photos_dir"])
+        # Shuffled, then sorted so the fullest sets (room + shared spaces) are popped first.
+        unused_sets = sorted(random.sample(photo_sets, k=len(photo_sets)), key=lambda s: len(s[1]))
+        set_cities = {}  # set folder -> cities it is already shown in
 
         self.stdout.write(f"\nCreating {num_ads} ads...")
 
@@ -209,7 +227,45 @@ class Command(BaseCommand):
                 is_featured=(i < 3),  # First 3 are featured
             )
 
-            self.stdout.write(f"  Created: {ad.title} ({ad.get_ad_type_display()}) - £{ad.price_per_month}/{ad.city}")
+            photo_count = 0
+            if ad_type == "room_ad" and photo_sets:
+                photo_set = self.pick_photo_set(photo_sets, unused_sets, set_cities, city)
+                photo_count = self.add_photos(ad, photo_set)
+
+            self.stdout.write(
+                f"  Created: {ad.title} ({ad.get_ad_type_display()}) - £{ad.price_per_month}/{ad.city}"
+                + (f" - {photo_count} photos" if photo_count else "")
+            )
 
         self.stdout.write(self.style.SUCCESS(f"\nDone! Created {num_users} users and {num_ads} ads."))
         self.stdout.write("All test users have password: testpass123")
+    def load_photo_sets(self, photos_dir):
+        """Return [(set_name, [photo paths sorted, bedroom first])] for each non-empty set folder."""
+        if not photos_dir.is_dir():
+            self.stdout.write(self.style.WARNING(f"No photo sets at {photos_dir}, room ads get no photos."))
+            return []
+        sets = []
+        for folder in sorted(p for p in photos_dir.iterdir() if p.is_dir()):
+            photos = sorted(p for p in folder.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"})
+            if photos:
+                sets.append((folder.name, photos))
+        return sets
+
+    def pick_photo_set(self, photo_sets, unused_sets, set_cities, city):
+        """Use each home once; after that, reuse the least-used one not yet shown in this city."""
+        if unused_sets:
+            chosen = unused_sets.pop()
+        else:
+            elsewhere = [s for s in photo_sets if city not in set_cities.get(s[0], set())] or photo_sets
+            fewest = min(len(set_cities[s[0]]) for s in elsewhere)
+            chosen = random.choice([s for s in elsewhere if len(set_cities[s[0]]) == fewest])
+        set_cities.setdefault(chosen[0], set()).add(city)
+        return chosen
+
+    def add_photos(self, ad, photo_set):
+        set_name, photos = photo_set
+        for order, path in enumerate(photos):
+            photo = AdPhoto(ad=ad, is_primary=(order == 0), order=order)
+            photo.image.save(f"{set_name}-{path.name}", ContentFile(path.read_bytes()), save=False)
+            photo.save()
+        return len(photos)
