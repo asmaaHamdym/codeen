@@ -6,11 +6,14 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { Avatar } from "@/components/avatar";
 import { Card } from "@/components/card";
+import { Chip } from "@/components/chip";
 import { Icon, type IconName } from "@/components/icon";
 import { Input } from "@/components/input";
 import { IconButton } from "@/components/icon-button";
 import { Text, type TextVariant } from "@/components/text";
+import { VerifyShield } from "@/components/verify-shield";
 import { Wordmark } from "@/components/wordmark";
 
 const textVariants: TextVariant[] = [
@@ -35,6 +38,11 @@ const textVariants: TextVariant[] = [
   "label-counter-strong",
   "label-counter",
   "label-badge",
+  "display-initial",
+  "display-name",
+  "label-meta",
+  "label-action",
+  "label-tab",
 ];
 
 // Literal class strings so Tailwind generates them.
@@ -57,6 +65,10 @@ const swatches = [
   ["verified", "bg-verified"],
   ["verified-muted", "bg-verified-muted"],
   ["alert", "bg-alert"],
+  ["avatar-from", "bg-avatar-from"],
+  ["avatar-to", "bg-avatar-to"],
+  ["avatar-border", "bg-avatar-border"],
+  ["on-avatar", "bg-on-avatar"],
 ] as const;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -229,6 +241,30 @@ export default function StyleGuide() {
             <Button title="Check it" variant="outline" size="sm" />
           </View>
         </Card>
+      </Section>
+
+      <Section title="Panel card">
+        <Card variant="panel">
+          <View className="items-center gap-3">
+            <VerifyShield />
+            <View className="items-center gap-1">
+              <Text variant="heading-section">Verify your identity</Text>
+              <Text variant="body-secondary" tone="tertiary">
+                ID + selfie. Takes about 2 minutes.
+              </Text>
+            </View>
+          </View>
+          <Button title="Start verification" className="self-stretch" />
+        </Card>
+      </Section>
+
+      <Section title="Avatar and chips">
+        <Avatar name="Layla" />
+        <View className="flex-row flex-wrap gap-2.5">
+          <Chip label="🕌 Five daily prayers" />
+          <Chip label="🌙 Early bird" />
+          <Chip label="Spotless" />
+        </View>
       </Section>
     </ScrollView>
   );

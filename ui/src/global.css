@@ -41,6 +41,12 @@
   --color-primary: #e5e2eb; /* Button/Primary background */
   --color-on-primary: #17161c; /* Text/On primary, Button/Primary foreground */
 
+  /* Avatar initial (Profile photo 109:3457; node values, not Figma variables). Mirrored in colors.ts. */
+  --color-avatar-from: #ddd3ea; /* gradient top */
+  --color-avatar-to: #a388cf; /* gradient bottom */
+  --color-avatar-border: #c9b8e7;
+  --color-on-avatar: #292031; /* initial letter, 5.2:1 on avatar-to */
+
   /* Font families: one per weight, names from @expo-google-fonts/inter */
   --font-inter: Inter_400Regular;
   --font-inter-medium: Inter_500Medium;
@@ -92,6 +98,18 @@
   --text-label-counter-strong: 12px;
   --text-label-counter: 12px;
   --text-label-badge: 11.5px;
+
+  /* Profile + tab bar (frame 4:1960; node values, not in the Figma type ramp, prompts/05) */
+  --text-display-initial: 34px; /* bold */
+  --text-display-initial--line-height: 1.4118; /* 48px */
+  --text-display-name: 32px; /* bold */
+  --text-display-name--line-height: 1.40625; /* 45px */
+  --text-display-name--letter-spacing: -0.8px;
+  --text-label-meta: 16px; /* regular, auto line height */
+  --text-label-action: 15px; /* semibold */
+  --text-label-action--line-height: 1.4; /* 21px */
+  --text-label-tab: 11px; /* semibold */
+  --text-label-tab--line-height: 1.3636; /* 15px */
 
   /* Input field text (Figma Input: Inter Regular 16 / normal line height) */
   --text-input: 16px;

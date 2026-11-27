@@ -250,3 +250,67 @@ export async function logout(): Promise<void> {
     await clearTokens();
   }
 }
+
+// ---------- Schema, lifestyle, ads ----------
+
+/** GET /api/schema/ preference entry (core/preferences.py). */
+export type PreferenceOption = { value: string; label: string; order: number };
+export type PreferenceSchema = {
+  key: string;
+  weight: number;
+  label: string;
+  description: string;
+  options: PreferenceOption[];
+  ordered: boolean;
+  dealbreaker_allowed: boolean;
+};
+export type Schema = { preferences: PreferenceSchema[] };
+
+/** LifestyleProfileSerializer. Answers are option values, null when skipped. */
+export type LifestyleProfile = {
+  id: number;
+  prayer: string | null;
+  kitchen: string | null;
+  cleanliness: string | null;
+  sleep: string | null;
+  guests: string | null;
+  smoking: string | null;
+  pets: string | null;
+  noise: string | null;
+  completion_percentage: number;
+  completed_at: string | null;
+} & Record<string, unknown>;
+
+/** The fields of AdSerializer this app reads. */
+export type Ad = {
+  id: number;
+  title: string;
+  ad_type: "room_ad" | "looking_for_room";
+  price_per_month: string;
+  currency: string;
+  city: string;
+  area: string;
+  is_active: boolean;
+};
+
+type Page<T> = { count: number; next: string | null; previous: string | null; results: T[] };
+
+export function getSchema(): Promise<Schema> {
+  return request<Schema>("/schema/", { auth: false });
+}
+
+/**
+ * The signed-in user's lifestyle answers, or null if they have none yet.
+ * BACKEND BUG (prompts/05): the route is double-prefixed and GET hits `list`, so this reads
+ * the first result of a page. Change to `request<LifestyleProfile>("/profile/lifestyle/")`
+ * once the backend serves the documented route.
+ */
+export async function getLifestyle(): Promise<LifestyleProfile | null> {
+  const page = await request<Page<LifestyleProfile>>("/profile/profile/lifestyle/");
+  return page.results[0] ?? null;
+}
+
+/** GET /api/ads/my_ads/: the user's own ads, unpaginated. */
+export function getMyAds(): Promise<Ad[]> {
+  return request<Ad[]>("/ads/my_ads/");
+}

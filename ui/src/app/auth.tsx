@@ -167,7 +167,7 @@ export default function AuthScreen() {
       } else {
         await login(cleanEmail, password);
       }
-      // The Stack.Protected guard in _layout swaps to home once signed in.
+      // The Stack.Protected guard in _layout swaps to the tabs once signed in.
     } catch (err) {
       handleError(err);
     } finally {

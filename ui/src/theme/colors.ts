@@ -16,6 +16,9 @@ export const colors = {
   accent: "#B6A2F2",
   onPrimary: "#17161C",
   alert: "#EE929F",
+  avatarFrom: "#DDD3EA",
+  avatarTo: "#A388CF",
+  avatarBorder: "#C9B8E7",
 } as const;
 
 export type ColorToken = keyof typeof colors;

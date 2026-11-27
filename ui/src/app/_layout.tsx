@@ -64,12 +64,16 @@ function RootNavigator() {
     >
       <Stack.Protected guard={!signedIn}>
         {/* TEMPORARY onboarding until the designed one lands (prompts/04-onboarding-auth.md). */}
-        <Stack.Screen name="index" />
+        <Stack.Screen name="welcome" />
         <Stack.Screen name="auth" />
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="home" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="verify"
+          options={{ headerShown: true, title: "Verification", headerBackTitle: "Back" }}
+        />
       </Stack.Protected>
 
       {/* Dev-only; reachable by URL, never linked. */}

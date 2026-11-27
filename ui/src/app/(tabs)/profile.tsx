@@ -1,0 +1,237 @@
+/**
+ * Profile tab (Figma 4:1960, prompts/05-seeker-profile.md). States the designer didn't draw
+ * (pending / verified / rejected, has-ads, empty lifestyle, loading, error) follow the
+ * "Missing variations" rule in AGENTS.md.
+ */
+import { useRouter } from "expo-router";
+import { useState, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Avatar } from "@/components/avatar";
+import { Button } from "@/components/button";
+import { Card } from "@/components/card";
+import { Chip } from "@/components/chip";
+import { FormAlert } from "@/components/form-alert";
+import { TAB_BAR_CLEARANCE } from "@/components/tab-bar";
+import { Text, type TextTone } from "@/components/text";
+import { VerifyShield } from "@/components/verify-shield";
+import * as api from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { lifestyleChips } from "@/lib/lifestyle-labels";
+import { useApi } from "@/lib/use-api";
+import { colors } from "@/theme/colors";
+
+const statusLine: Record<api.VerificationStatus, { text: string; tone: TextTone }> = {
+  unverified: { text: "Not verified yet", tone: "accent" }, // Figma
+  rejected: { text: "Verification not approved", tone: "alert" },
+  pending: { text: "Verification pending", tone: "secondary" },
+  verified: { text: "Verified", tone: "verified" },
+};
+
+const roleLabel: Record<api.Role, string> = { seeker: "Seeker", host: "Host" };
+
+export default function Profile() {
+  const { user, logout } = useAuth();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const ads = useApi(api.getMyAds);
+  const lifestyle = useApi(async () => {
+    const [schema, answers] = await Promise.all([api.getSchema(), api.getLifestyle()]);
+    return answers ? lifestyleChips(schema.preferences, answers) : [];
+  });
+
+  if (!user) return null;
+  const status = statusLine[user.verification_status];
+  const canVerify = user.verification_status === "unverified" || user.verification_status === "rejected";
+  const rejected = user.verification_status === "rejected";
+
+  return (
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="px-4 gap-6"
+      contentContainerStyle={{
+        paddingTop: insets.top + 36,
+        paddingBottom: insets.bottom + TAB_BAR_CLEARANCE + 24,
+      }}
+    >
+      {/* Header (109:3520) */}
+      <View className="flex-row items-center gap-6">
+        <Avatar name={user.first_name} uri={user.avatar} />
+        <View className="flex-1 gap-2">
+          <Text variant="display-name" accessibilityRole="header" numberOfLines={1}>
+            {user.first_name}
+          </Text>
+          <View className="gap-1">
+            <Text variant="label-meta" tone="secondary">
+              {roleLabel[user.role]}
+            </Text>
+            <Text variant="label-counter-strong" tone={status.tone}>
+              {status.text}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Sections (109:3652) */}
+      <View className="gap-4">
+        {canVerify && (
+          <Section title="Increase trust with tenants">
+            <Card variant="panel">
+              <View className="w-full max-w-67.5 items-center gap-3">
+                <VerifyShield />
+                <View className="items-center gap-1">
+                  <Text variant="heading-section" className="text-center">
+                    Verify your identity
+                  </Text>
+                  <Text variant="body-secondary" tone="tertiary" className="text-center">
+                    {rejected
+                      ? "Your last attempt wasn't approved. Please try again."
+                      : "ID + selfie. Takes about 2 minutes."}
+                  </Text>
+                </View>
+              </View>
+              <Button
+                title={rejected ? "Try again" : "Start verification"}
+                className="self-stretch"
+                onPress={() => router.push("/verify")}
+              />
+            </Card>
+          </Section>
+        )}
+
+        <Section title="My ads">
+          <Loadable state={ads} errorMessage="Couldn't load your ads.">
+            {(list) =>
+              list.length === 0 ? (
+                <Card variant="panel">
+                  <View className="items-center gap-1">
+                    <Text variant="heading-section">No ads yet</Text>
+                    <Text variant="body-secondary" tone="tertiary">
+                      You haven’t posted an ad yet.
+                    </Text>
+                  </View>
+                  <Button
+                    title="Post an ad"
+                    className="self-stretch"
+                    onPress={() => router.navigate("/post-ad")}
+                  />
+                </Card>
+              ) : (
+                <View className="gap-3">
+                  {list.map((ad) => (
+                    <Card key={ad.id}>
+                      <Text variant="heading-section" numberOfLines={1}>
+                        {ad.title}
+                      </Text>
+                      <Text variant="body-secondary" tone="tertiary">
+                        {[ad.city, formatPrice(ad), ad.is_active ? null : "Paused"]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </Text>
+                    </Card>
+                  ))}
+                </View>
+              )
+            }
+          </Loadable>
+        </Section>
+
+        <Section title="My lifestyle">
+          <Loadable state={lifestyle} errorMessage="Couldn't load your lifestyle answers.">
+            {(chips) =>
+              chips.length === 0 ? (
+                <Text variant="body-secondary" tone="tertiary">
+                  You haven’t answered the lifestyle questions yet.
+                </Text>
+              ) : (
+                <View className="flex-row flex-wrap gap-2.5">
+                  {chips.map((chip) => (
+                    <Chip key={chip.key} label={chip.label} />
+                  ))}
+                </View>
+              )
+            }
+          </Loadable>
+        </Section>
+      </View>
+
+      {/* Log out (4:2005) */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ busy: loggingOut }}
+        disabled={loggingOut}
+        hitSlop={12}
+        className="mt-2 items-center self-center active:opacity-70"
+        onPress={async () => {
+          setLoggingOut(true);
+          try {
+            await logout();
+          } finally {
+            setLoggingOut(false);
+          }
+        }}
+      >
+        {loggingOut ? (
+          <ActivityIndicator color={colors.fgTertiary} />
+        ) : (
+          <Text variant="label-action" tone="tertiary">
+            Log out
+          </Text>
+        )}
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View className="gap-4">
+      <Text variant="heading-card" accessibilityRole="header">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+/** Spinner while the first load runs, an error with Retry, otherwise the content. */
+function Loadable<T>({
+  state,
+  errorMessage,
+  children,
+}: {
+  state: { data: T | undefined; error: unknown; loading: boolean; reload: () => void };
+  errorMessage: string;
+  children: (data: T) => ReactNode;
+}) {
+  if (state.data !== undefined) return children(state.data);
+  if (state.error) {
+    return (
+      <View className="gap-2">
+        <FormAlert message={errorMessage} />
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={state.reload} className="self-start">
+          <Text variant="link" tone="accent">
+            Retry
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <Card variant="panel">
+      <ActivityIndicator color={colors.accent} accessibilityLabel="Loading" />
+    </Card>
+  );
+}
+
+function formatPrice(ad: api.Ad) {
+  const amount = Math.round(Number(ad.price_per_month));
+  try {
+    return `${new Intl.NumberFormat(undefined, { style: "currency", currency: ad.currency, maximumFractionDigits: 0 }).format(amount)}/mo`;
+  } catch {
+    return `${amount} ${ad.currency}/mo`;
+  }
+}

@@ -23,6 +23,11 @@ const variants = {
   "label-counter-strong": "font-inter-bold text-label-counter-strong",
   "label-counter": "font-inter text-label-counter",
   "label-badge": "font-inter-bold text-label-badge",
+  "display-initial": "font-inter-bold text-display-initial",
+  "display-name": "font-inter-bold text-display-name",
+  "label-meta": "font-inter text-label-meta",
+  "label-action": "font-inter-semibold text-label-action",
+  "label-tab": "font-inter-semibold text-label-tab",
 } as const;
 
 /** Text colors. A prop rather than className so the default color never fights an override. */
@@ -38,6 +43,7 @@ const tones = {
   alert: "text-alert",
   "on-primary": "text-on-primary",
   white: "text-white",
+  "on-avatar": "text-on-avatar",
 } as const;
 
 export type TextVariant = keyof typeof variants;
