@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" fill="none">
+  <!-- CoDeen logo (concept B, "Arch doorway"): a pointed arch with a lit door.
+       Lavender #B6A2F2 on canvas #101012. Source for the PNGs in assets/images/. -->
+  <path d="M30 80V50C30 35 39 25 50 18C61 25 70 35 70 50V80Z" stroke="#B6A2F2" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M42 80V61C42 55 45.5 51 50 48C54.5 51 58 55 58 61V80Z" fill="#B6A2F2"/>
+</svg>
