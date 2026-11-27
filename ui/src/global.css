@@ -32,6 +32,7 @@
   --color-fg-soft: #e5e2eb; /* Text/Soft */
   --color-fg-badge: #e9e4fa; /* Text/Badge */
   --color-accent: #b6a2f2; /* Text/Accent (lavender) */
+  --color-accent-muted: #25212f; /* selected role card fill; estimated from a screenshot, not a Figma variable (prompts/04) */
   --color-verified: #a8d6b5; /* Text/Verification link */
   --color-verified-muted: #a0afb2; /* Text/Verification muted */
   --color-alert: #ee929f; /* Text/Alert */

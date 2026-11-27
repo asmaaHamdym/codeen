@@ -1,6 +1,6 @@
 /**
- * TEMPORARY style-guide screen for checking the design system against Figma
- * (prompts/03-design-system.md). Replace it with the first real screen.
+ * Dev-only style guide for checking the design system against Figma
+ * (prompts/03-design-system.md). Not linked from the app; open /style-guide.
  */
 import { ScrollView, View } from "react-native";
 
