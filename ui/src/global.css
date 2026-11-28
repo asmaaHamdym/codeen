@@ -19,11 +19,14 @@
   --color-surface: #202023; /* Surface/Card, Button/Icon background */
   --color-surface-raised: #2b2a30; /* status pill fill (not a Figma variable) */
   --color-surface-inset: #17161c; /* filled input, outline button fill */
+  --color-surface-field: #1c1c1f; /* textarea and empty photo slot fill (Post ad 137:7371, 137:7344); not a Figma variable */
 
   /* Borders */
   --color-border: #444149; /* Border/Default */
   --color-border-subtle: #37353c; /* Button/Icon border alternate */
   --color-border-strong: #a8a7af; /* Button/Icon border */
+  --color-border-muted: #414047; /* dashed photo slot border, active segmented pill (Post ad 137:7344, 109:3466) */
+  --color-border-field: #3b3a41; /* textarea border (137:7371); also the toast border (4:2023, #3b3943) */
 
   /* Text */
   --color-fg: #f4f3f7; /* Text/Primary, Button/Icon foreground */
@@ -136,6 +139,7 @@
   /* Shadows */
   --shadow-focus: 0 0 4px 2px rgba(182, 162, 242, 0.16); /* focused input glow (Figma Input) */
   --shadow-scan: 0 0 12px 0 #7fe0c2; /* ID scan line glow (1:1015) */
+  --shadow-toast: 0 4px 8px 0 rgba(0, 0, 0, 0.25); /* toast (4:2023) */
 }
 
 /* Figma Input error state uses a 1.5px border; Tailwind only generates whole-pixel widths. */

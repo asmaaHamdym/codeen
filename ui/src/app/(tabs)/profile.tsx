@@ -3,8 +3,8 @@
  * (pending / verified / rejected, has-ads, empty lifestyle, loading, error) follow the
  * "Missing variations" rule in AGENTS.md.
  */
-import { useRouter } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,6 +15,7 @@ import { Chip } from "@/components/chip";
 import { FormAlert } from "@/components/form-alert";
 import { TAB_BAR_CLEARANCE } from "@/components/tab-bar";
 import { Text, type TextTone } from "@/components/text";
+import { Toast } from "@/components/toast";
 import { VerifyShield } from "@/components/verify-shield";
 import * as api from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -36,6 +37,9 @@ export default function Profile() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
+  // Set by the Post ad tab after a successful post (prompts/10-post-ad.md).
+  const { posted } = useLocalSearchParams<{ posted?: string }>();
+  const hideToast = useCallback(() => router.setParams({ posted: undefined }), [router]);
 
   const ads = useApi(api.getMyAds);
   const lifestyle = useApi(async () => {
@@ -52,6 +56,7 @@ export default function Profile() {
   const rejected = user.verification_status === "rejected";
 
   return (
+    <View className="flex-1 bg-background">
     <ScrollView
       className="flex-1 bg-background"
       contentContainerClassName="px-4 gap-6"
@@ -207,6 +212,16 @@ export default function Profile() {
         )}
       </Pressable>
     </ScrollView>
+      {posted === "1" && (
+        <Toast
+          message="Ad posted"
+          onHide={hideToast}
+          className="absolute left-5 right-5"
+          // Sits just above the floating tab bar.
+          style={{ bottom: insets.bottom + TAB_BAR_CLEARANCE + 12 }}
+        />
+      )}
+    </View>
   );
 }
 

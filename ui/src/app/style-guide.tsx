@@ -9,12 +9,19 @@ import { Button } from "@/components/button";
 import { Avatar } from "@/components/avatar";
 import { Card } from "@/components/card";
 import { Chip } from "@/components/chip";
+import { Field } from "@/components/field";
+import { PhotoGrid } from "@/components/photo-grid";
+import { SegmentedControl } from "@/components/segmented-control";
+import { Select } from "@/components/select";
+import { Textarea } from "@/components/textarea";
+import { Toast } from "@/components/toast";
 import { Icon, type IconName } from "@/components/icon";
 import { Input } from "@/components/input";
 import { IconButton } from "@/components/icon-button";
 import { Text, type TextVariant } from "@/components/text";
 import { VerifyShield } from "@/components/verify-shield";
 import { Wordmark } from "@/components/wordmark";
+import type { Photo } from "@/lib/api";
 
 const textVariants: TextVariant[] = [
   "heading-profile",
@@ -268,6 +275,82 @@ export default function StyleGuide() {
           <Chip label="Spotless" />
         </View>
       </Section>
+
+      <PostAdSamples />
     </ScrollView>
+  );
+}
+
+/** Post ad form components (prompts/10-post-ad.md), each in its states. */
+function PostAdSamples() {
+  const [type, setType] = useState<"seek" | "room">("seek");
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [city, setCity] = useState<string | null>("London");
+  const [picked, setPicked] = useState(["double"]);
+  const [toast, setToast] = useState(true);
+  const toggle = (v: string) =>
+    setPicked((p) => (p.includes(v) ? p.filter((x) => x !== v) : [...p, v]));
+
+  return (
+    <Section title="Post ad">
+      <SegmentedControl
+        options={[
+          { value: "seek", label: "Looking for a room" },
+          { value: "room", label: "Room ad" },
+        ]}
+        value={type}
+        onChange={setType}
+      />
+      <Field label="Photos">
+        <PhotoGrid photos={photos} onChange={setPhotos} />
+      </Field>
+      <Field label="Photos (error)" error="Add at least one photo of the room.">
+        <PhotoGrid photos={[]} onChange={() => {}} invalid />
+      </Field>
+      <Field label="Ad title">
+        <Textarea label="Ad title" placeholder="Quiet professional seeking a double room" />
+      </Field>
+      <Field label="Ad title (error)">
+        <Textarea label="Ad title" placeholder="Give your ad a title" error="Give your ad a title." />
+      </Field>
+      <Field label="City">
+        <Select
+          label="City"
+          placeholder="City"
+          options={["London", "Leeds", "Glasgow"].map((c) => ({ value: c, label: c }))}
+          value={city}
+          onChange={setCity}
+        />
+      </Field>
+      <Field label="Country (with flag)">
+        <Select
+          label="Country"
+          placeholder="Country"
+          options={[{ value: "UK", label: "United Kingdom", leading: "🇬🇧" }]}
+          value="UK"
+          onChange={() => {}}
+        />
+      </Field>
+      <Field label="Day (empty, error)">
+        <Select
+          label="Day"
+          placeholder="Day"
+          options={[{ value: "1", label: "1" }]}
+          onChange={() => {}}
+          error="Pick a day, month and year."
+        />
+      </Field>
+      <Field label="Room type" hint="Choose everything that describes you." helper="Helper line.">
+        <View className="flex-row flex-wrap gap-1.5">
+          {["one", "double", "studio"].map((v) => (
+            <Chip key={v} label={v} selected={picked.includes(v)} onPress={() => toggle(v)} />
+          ))}
+          <Chip label="SW10" onRemove={() => {}} />
+        </View>
+      </Field>
+      {toast ? (
+        <Toast message="Ad posted" onHide={() => setToast(false)} duration={60_000} />
+      ) : null}
+    </Section>
   );
 }

@@ -278,6 +278,11 @@ export type Choice = { value: string; label: string };
 export type Schema = {
   preferences: PreferenceSchema[];
   verification_document_types: Choice[];
+  room_types: Choice[];
+  amenities: string[];
+  occupations: Choice[];
+  habit_tags: string[];
+  languages: Choice[];
 };
 
 /** LifestyleProfileSerializer. Answers are option values, null when skipped. */
@@ -319,6 +324,44 @@ export function getLifestyle(): Promise<LifestyleProfile> {
 /** PATCH /api/profile/lifestyle/: partial update, e.g. { prayer: "five_daily", prayer_dealbreaker: true }. */
 export function updateLifestyle(patch: Record<string, string | boolean | null>): Promise<unknown> {
   return request("/profile/lifestyle/", { method: "PATCH", body: patch });
+}
+
+export type AdType = Ad["ad_type"];
+
+/** POST /api/ads/ body (AdCreateUpdateSerializer). Optional fields may be left out. */
+export type AdInput = {
+  ad_type: AdType;
+  title: string;
+  description?: string;
+  room_type?: string;
+  amenities?: string[];
+  habit_tags?: string[];
+  /** Whole pounds as a string, e.g. "650". */
+  price_per_month: string;
+  country: string;
+  city: string;
+  /** A room ad's postcode. */
+  area?: string;
+  /** A seeker's postcodes. */
+  preferred_areas?: string[];
+  /** YYYY-MM-DD */
+  available_from?: string | null;
+  /** The poster's own age. */
+  age?: number | null;
+  occupation?: string;
+  languages?: string[];
+};
+
+/** POST /api/ads/: creates the ad (photos are uploaded after, see uploadAdPhoto). */
+export function createAd(input: AdInput): Promise<Ad> {
+  return request<Ad>("/ads/", { method: "POST", body: input });
+}
+
+/** POST /api/ads/{id}/photos/: adds one photo (max 4; the first becomes the cover). */
+export async function uploadAdPhoto(adId: number, photo: Photo): Promise<void> {
+  const form = new FormData();
+  await photoPart(form, "image", photo);
+  await request(`/ads/${adId}/photos/`, { method: "POST", body: form, timeoutMs: 60_000 });
 }
 
 /** GET /api/ads/my_ads/: the user's own ads, unpaginated. */
