@@ -6,7 +6,7 @@ import re
 from rest_framework import serializers
 from django.db.models import Avg
 from .models import Ad, AdPhoto, Favorite
-from accounts.serializers import PublicUserSerializer
+from accounts.serializers import ContactSerializer, PublicUserSerializer
 from core.preferences import calculate_match, AMENITIES, HABIT_TAGS, HOUSE_RULES, LANGUAGES
 from core.uploads import validate_image_size
 from matching.utils import get_match_for_ad
@@ -43,13 +43,16 @@ class AdSerializer(serializers.ModelSerializer):
     is_favorited = serializers.SerializerMethodField()
     match_percent = serializers.SerializerMethodField()
     match_breakdown = serializers.SerializerMethodField()
+    # The viewer's own contact request on this ad (ui/prompts/14-contact-requests.md).
+    contact_request = serializers.SerializerMethodField()
+    owner_contact = serializers.SerializerMethodField()
 
     class Meta:
         model = Ad
         fields = "__all__"
         read_only_fields = [
             "id", "owner", "views_count", "is_favorited",
-            "match_percent", "match_breakdown",
+            "match_percent", "match_breakdown", "contact_request", "owner_contact",
             "created_at", "updated_at",
         ]
 
@@ -71,6 +74,24 @@ class AdSerializer(serializers.ModelSerializer):
         if request and request.user.is_authenticated:
             match = get_match_for_ad(request.user, obj)
             return match.get("breakdown")
+        return None
+
+    def _contact_request(self, obj):
+        request = self.context.get("request")
+        if not (request and request.user.is_authenticated):
+            return None
+        from connections.models import ContactRequest
+        return ContactRequest.objects.filter(requester=request.user, ad=obj).first()
+
+    def get_contact_request(self, obj):
+        req = self._contact_request(obj)
+        return {"id": req.id, "status": req.status} if req else None
+
+    def get_owner_contact(self, obj):
+        from connections.models import ContactRequest
+        req = self._contact_request(obj)
+        if req and req.status == ContactRequest.Status.ACCEPTED:
+            return ContactSerializer(obj.owner).data
         return None
 
 

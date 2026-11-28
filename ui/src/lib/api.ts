@@ -276,6 +276,11 @@ export function getMe(): Promise<User> {
   return request<User>("/auth/me/");
 }
 
+/** PATCH /api/auth/me/ (UserProfileUpdateSerializer). Returns the updated user. */
+export function updateMe(patch: { phone_number?: string }): Promise<User> {
+  return request<User>("/auth/me/", { method: "PATCH", body: patch });
+}
+
 /** Blacklists the refresh token. Local tokens are cleared even if the call fails. */
 export async function logout(): Promise<void> {
   const refresh = await readToken(REFRESH_KEY);
@@ -469,10 +474,86 @@ export type AdDetail = Omit<
   };
   /** Null when signed out; empty when there is nothing to compare or a dealbreaker failed. */
   match_breakdown: MatchBreakdownRow[] | null;
+  /** The viewer's own contact request on this ad, if any. */
+  contact_request: { id: number; status: ContactRequestStatus } | null;
+  /** The owner's email and phone, only once the viewer's request was accepted. */
+  owner_contact: Contact | null;
 };
 
 export function getAd(id: number): Promise<AdDetail> {
   return request<AdDetail>(`/ads/${id}/`);
+}
+
+// ---------- Contact requests (prompts/14-contact-requests.md) ----------
+
+export type ContactRequestStatus = "pending" | "accepted" | "declined";
+
+/** ContactSerializer: only sent to the other side of an accepted request. */
+export type Contact = { email: string; phone_number: string };
+
+/** PublicUserSerializer, plus `age` from their ad or date of birth. */
+export type PublicUser = {
+  id: number;
+  display_name: string;
+  avatar: string | null;
+  role: Role;
+  country: string;
+  city: string;
+  verification_status: VerificationStatus;
+  is_verified: boolean;
+  created_at: string;
+  age: number | null;
+};
+
+/** One row of GET /api/contact-requests/, from the signed-in user's side. */
+export type ContactRequest = {
+  id: number;
+  status: ContactRequestStatus;
+  /** `sent`: you asked for `ad`'s owner's contact. `received`: someone asked for yours. */
+  direction: "sent" | "received";
+  created_at: string;
+  updated_at: string;
+  responded_at: string | null;
+  ad: ListingAd;
+  /** The ad owner (sent) or the requester (received). */
+  other_user: PublicUser;
+  /** Received only: the requester's newest active ad. */
+  requester_ad: ListingAd | null;
+  /** Your match with `ad` (sent) or `requester_ad` (received). */
+  match_percent: number | null;
+  /** Their email and phone, once accepted. */
+  contact: Contact | null;
+};
+
+/** Received pending requests first, then newest activity first. Not paginated. */
+export function getContactRequests(): Promise<ContactRequest[]> {
+  return request<ContactRequest[]>("/contact-requests/");
+}
+
+/** 400 for your own ad, an inactive ad, a repeat request, or unanswered lifestyle questions. */
+export function sendContactRequest(adId: number): Promise<ContactRequest> {
+  return request<ContactRequest>("/contact-requests/", { method: "POST", body: { ad: adId } });
+}
+
+export function acceptContactRequest(id: number): Promise<ContactRequest> {
+  return request<ContactRequest>(`/contact-requests/${id}/accept/`, { method: "POST" });
+}
+
+export function declineContactRequest(id: number): Promise<ContactRequest> {
+  return request<ContactRequest>(`/contact-requests/${id}/decline/`, { method: "POST" });
+}
+
+/** GET /api/auth/{id}/public/: the public profile page. */
+export type PublicProfile = PublicUser & {
+  /** Preference key -> answer value (null = skipped). */
+  lifestyle: Record<string, string | null>;
+  ads: ListingAd[];
+  /** Filled only when an accepted request links you. */
+  contact: Contact | null;
+};
+
+export function getPublicProfile(userId: number): Promise<PublicProfile> {
+  return request<PublicProfile>(`/auth/${userId}/public/`);
 }
 
 /** DRF PageNumberPagination envelope. */

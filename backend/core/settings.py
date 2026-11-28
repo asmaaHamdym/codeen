@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "ads",
     "matching",
     "verification",
+    "connections",
 ]
 
 MIDDLEWARE = [

@@ -16,6 +16,8 @@ type AuthContextValue = {
   logout: () => Promise<void>;
   /** Re-reads the signed-in user, e.g. after the server changed their verification status. */
   refreshUser: () => Promise<void>;
+  /** Saves profile fields (PATCH /auth/me/) and keeps the session's user in sync. Throws ApiError. */
+  updateUser: (patch: { phone_number?: string }) => Promise<void>;
   /**
    * True right after sign-up (in memory only) so the tabs can open the lifestyle questionnaire
    * once. Read it with `consumeNewAccount()`, which also clears it.
@@ -75,6 +77,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     refreshUser: async () => {
       setUser(await api.getMe());
+    },
+    updateUser: async (patch) => {
+      setUser(await api.updateMe(patch));
     },
     consumeNewAccount: () => {
       const value = newAccount.current;

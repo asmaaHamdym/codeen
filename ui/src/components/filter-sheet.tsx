@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import * as api from "@/lib/api";
 import { habitFilterLabels, fallbackLabel, inLabelOrder } from "@/lib/lifestyle-labels";
+import { webColumn } from "@/lib/web-column";
 import {
   budgetError,
   emptyFilters,
@@ -101,7 +102,7 @@ export function FilterSheet({
           onPress={onClose}
           className="absolute inset-0 bg-scrim"
         />
-        <View className="rounded-t-sheet bg-surface" style={{ maxHeight: "88%" }}>
+        <View className={`rounded-t-sheet bg-surface ${webColumn}`} style={{ maxHeight: "88%" }}>
           <ScrollView
             keyboardShouldPersistTaps="handled"
             contentContainerClassName="gap-5 px-3.75 pt-5.5"

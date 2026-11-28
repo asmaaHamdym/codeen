@@ -50,6 +50,7 @@ urlpatterns = [
     path("api/ads/", include("ads.urls")),
     path("api/", include("matching.urls")),
     path("api/verification/", include("verification.urls")),
+    path("api/", include("connections.urls")),
 ]
 
 # Serve media files in development

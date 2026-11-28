@@ -1,10 +1,14 @@
 """
 Serializers for authentication and user management.
 """
+import re
+
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.contrib.auth import get_user_model
 from .models import User, UserDevice
+
+PHONE_RE = re.compile(r"^[0-9+\-() ]{7,20}$")
 
 User = get_user_model()
 
@@ -45,6 +49,13 @@ class PublicUserSerializer(serializers.ModelSerializer):
         ]
 
 
+class ContactSerializer(serializers.ModelSerializer):
+    """Email and phone. Only sent to the other side of an accepted contact request (connections app)."""
+    class Meta:
+        model = User
+        fields = ["email", "phone_number"]
+
+
 class UserRegistrationSerializer(serializers.ModelSerializer):
     """Serializer for user registration."""
     password = serializers.CharField(write_only=True, min_length=8)
@@ -78,6 +89,16 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
             "country", "city",
             "email_notifications", "push_notifications",
         ]
+
+    def validate_phone_number(self, value):
+        """Optional. Digits, spaces, + - ( ), 7-20 characters with at least 7 digits."""
+        value = (value or "").strip()
+        if not value:
+            return ""
+        digits = sum(c.isdigit() for c in value)
+        if not PHONE_RE.match(value) or digits < 7:
+            raise serializers.ValidationError("Enter a valid phone number, e.g. +44 7700 900123.")
+        return value
 
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):

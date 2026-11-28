@@ -87,6 +87,7 @@ function RootNavigator() {
         <Stack.Screen name="lifestyle" />
         <Stack.Screen name="search/[kind]" />
         <Stack.Screen name="listing/[id]" />
+        <Stack.Screen name="user/[id]" />
       </Stack.Protected>
 
       {/* Dev-only; reachable by URL, never linked. */}

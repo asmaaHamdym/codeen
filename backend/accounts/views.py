@@ -11,7 +11,7 @@ from .models import User, UserDevice
 from .serializers import (
     UserSerializer, PublicUserSerializer, UserRegistrationSerializer,
     UserProfileUpdateSerializer, CustomTokenObtainPairSerializer,
-    UserDeviceSerializer
+    UserDeviceSerializer, ContactSerializer,
 )
 
 User = get_user_model()
@@ -50,7 +50,37 @@ class UserViewSet(viewsets.ModelViewSet):
         if self.action == "list":
             # List only public profiles (for admin or future use)
             return User.objects.none()
+        if self.action in ["update", "partial_update", "destroy"]:
+            # Only your own account can be changed or deleted.
+            return User.objects.filter(pk=self.request.user.pk)
+        if self.action == "public":
+            return User.objects.filter(is_active=True, is_staff=False)
         return User.objects.all()
+
+    @action(detail=True, methods=["get"])
+    def public(self, request, pk=None):
+        """
+        GET /api/auth/{id}/public/: someone's public profile page (ui/prompts/14-contact-requests.md).
+        `contact` (email, phone) is filled only when an accepted contact request links you.
+        """
+        from ads.models import Ad
+        from ads.serializers import AdListSerializer
+        from connections.models import ContactRequest
+        from connections.serializers import user_age
+
+        person = self.get_object()
+        data = PublicUserSerializer(person, context={"request": request}).data
+        ads = (
+            Ad.objects.filter(owner=person, is_active=True)
+            .select_related("owner").prefetch_related("photos").order_by("-created_at")
+        )
+        data["age"] = user_age(person, ads.first())
+        profile = getattr(person, "lifestyle_profile", None)
+        data["lifestyle"] = profile.get_answers() if profile else {}
+        data["ads"] = AdListSerializer(ads, many=True, context={"request": request}).data
+        connected = person != request.user and ContactRequest.connected(request.user, person)
+        data["contact"] = ContactSerializer(person).data if connected else None
+        return Response(data)
 
     @action(detail=False, methods=["get", "put", "patch"], url_path="me")
     def me(self, request):

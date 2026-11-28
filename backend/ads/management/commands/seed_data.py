@@ -116,6 +116,8 @@ class Command(BaseCommand):
             first_name=entry["first_name"],
             last_name=entry["last_name"],
             role=entry["role"],
+            # Ofcom's drama range: fictional numbers, safe to show in a demo.
+            phone_number=f"+44 7700 900{index:03d}",
             country="UK",
             city=entry["ad"]["city"],
             # First of this month, so the age shown is exactly entry["age"] today.

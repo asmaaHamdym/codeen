@@ -2,6 +2,8 @@
  * Listing details (prompts/13-listing-details.md). One screen, two layouts by `ad_type`:
  * room ads follow Figma `roompage` 129:4215, seekers' ads follow `flatmate` 135:5050.
  * The match card (135:5064) shows on both; loading, error, 404 and own-ad views are designed here.
+ * The footer follows the viewer's contact request (prompts/14): Request → Pending (153:8506) →
+ * Contact & Connect (137:6828) once accepted; "Request declined" is designed here.
  */
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
@@ -11,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Chip } from "@/components/chip";
+import { ContactConnect } from "@/components/contact-connect";
 import { FormAlert } from "@/components/form-alert";
 import { HostCard } from "@/components/host-card";
 import { Icon } from "@/components/icon";
@@ -24,6 +27,7 @@ import { Toast } from "@/components/toast";
 import * as api from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatAmount, formatDay } from "@/lib/format";
+import { profileLink } from "@/lib/profile-link";
 import {
   amenityLabels,
   fallbackLabel,
@@ -50,6 +54,7 @@ export default function ListingDetails() {
   const { withSaved, toggle } = useSaveToggle();
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
+  const [sending, setSending] = useState(false);
 
   const state = useApi<Loaded>(async () => {
     if (!Number.isInteger(adId)) throw new api.ApiError("http", 404);
@@ -112,7 +117,40 @@ export default function ListingDetails() {
   const avatar = api.mediaUrl(ad.owner.avatar);
   const heroUris = photos.length > 0 ? photos : !room && avatar ? [avatar] : [];
 
-  const match = own ? null : answeredAll ? (
+  const request = ad.contact_request;
+  const accepted = request?.status === "accepted" && !!ad.owner_contact;
+  const showFooter = !own && !accepted;
+
+  const sendRequest = async () => {
+    if (!answeredAll) {
+      setToast("Answer the lifestyle questions to send a request");
+      return;
+    }
+    setSending(true);
+    try {
+      await api.sendContactRequest(ad.id);
+      state.reload();
+      setToast(`Request sent to ${ad.owner.display_name}`);
+    } catch (err) {
+      setToast(
+        err instanceof api.ApiError
+          ? (err.detail ?? Object.values(err.fieldErrors)[0] ?? "Couldn't send the request")
+          : "Couldn't send the request",
+      );
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const contact = accepted && ad.owner_contact && (
+    <ContactConnect
+      contact={ad.owner_contact}
+      profileLink={user ? profileLink(user.id) : null}
+      onCopied={setToast}
+    />
+  );
+
+  const matchCard = own ? null : answeredAll ? (
     ad.match_percent != null && (
       <MatchCard
         percent={ad.match_percent}
@@ -122,6 +160,13 @@ export default function ListingDetails() {
     )
   ) : (
     <MatchGate />
+  );
+  // Contact & Connect sits right under the price/name block, above the match card (137:6828).
+  const match = (
+    <>
+      {contact}
+      {matchCard}
+    </>
   );
 
   const languageLabels = ad.languages.map(
@@ -138,7 +183,7 @@ export default function ListingDetails() {
   return (
     <View className="flex-1 bg-background">
       <ScrollView
-        contentContainerStyle={{ paddingBottom: own ? insets.bottom + 24 : insets.bottom + FOOTER + 24 }}
+        contentContainerStyle={{ paddingBottom: showFooter ? insets.bottom + FOOTER + 24 : insets.bottom + 24 }}
       >
         <PhotoPager uris={heroUris} label={ad.title}>
           <View
@@ -187,16 +232,21 @@ export default function ListingDetails() {
         </View>
       </ScrollView>
 
-      {!own && (
+      {(showFooter || toast) && (
         <View
           className="absolute left-4 right-4"
           style={{ bottom: insets.bottom + 16 }}
+          pointerEvents="box-none"
         >
           {toast && <Toast message={toast} onHide={hideToast} className="mb-3" />}
-          <Button
-            title="Request Contact Info"
-            onPress={() => setToast("Requests are coming soon")}
-          />
+          {showFooter &&
+            (request?.status === "pending" ? (
+              <Button title="Pending" variant="inactive" disabled />
+            ) : request?.status === "declined" ? (
+              <Button title="Request declined" disabled />
+            ) : (
+              <Button title="Request Contact Info" loading={sending} onPress={sendRequest} />
+            ))}
         </View>
       )}
     </View>

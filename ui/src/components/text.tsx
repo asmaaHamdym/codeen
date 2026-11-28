@@ -50,6 +50,8 @@ const tones = {
   "verified-muted": "text-verified-muted",
   alert: "text-alert",
   "on-primary": "text-on-primary",
+  /** Label on the grey `inactive` button (Figma #444149 on #A8A7AF, a disabled control). */
+  "on-inactive": "text-border",
   white: "text-white",
   "on-avatar": "text-on-avatar",
   "on-tile-muted": "text-on-tile-muted",

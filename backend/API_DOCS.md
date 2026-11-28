@@ -22,7 +22,8 @@ Production:  https://your-render-app.onrender.com/api/
 | POST | `/auth/register/` | Register new user (email, first_name, role, password) |
 | POST | `/auth/login/` | Get JWT tokens + user data |
 | POST | `/auth/refresh/` | Refresh access token |
-| GET/PUT/PATCH | `/me/` | Current user's profile |
+| GET/PUT/PATCH | `/me/` | Current user's profile. `phone_number` optional: 7–20 of digits, spaces, `+ - ( )`, at least 7 digits; trimmed |
+| GET | `/{id}/public/` | Someone's public profile page (see below) |
 | POST | `/logout/` | Blacklist refresh token |
 | POST | `/register_device/` | Register push notification token |
 
@@ -115,6 +116,32 @@ Sorted by `match_percent` (highest first, unscored ads last, ties newest first),
 
 **`document_type`** (optional, default `passport`): `passport`, `driving_licence`, `national_id`; labels in `/schema/` → `verification_document_types`.
 
+### 🤝 Contact requests (`/api/contact-requests/`)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/contact-requests/` | Your sent and received requests (not paginated). Received + pending first, then newest activity |
+| POST | `/contact-requests/` | `{"ad": 23}` → 201. 400 for your own ad, an inactive ad, a repeat request (any status; a decline is final), or lifestyle answers below 100% |
+| POST | `/contact-requests/{id}/accept/` | Ad owner only (403 otherwise); 400 unless pending |
+| POST | `/contact-requests/{id}/decline/` | Same rules as accept |
+
+Each row:
+```json
+{
+  "id": 4, "status": "pending|accepted|declined", "direction": "sent|received",
+  "created_at": "...", "updated_at": "...", "responded_at": null,
+  "ad": { /* Ad (List) */ },
+  "other_user": { /* User (Public) */ "age": 30 },
+  "requester_ad": null,          // received only: the requester's newest active ad
+  "match_percent": 82,           // vs `ad` (sent) or `requester_ad` (received)
+  "contact": null                // {"email", "phone_number"} of other_user once accepted
+}
+```
+Email and phone are only ever returned to the two people on an **accepted** request, both ways:
+here (`contact`), on `GET /ads/{id}/` (`owner_contact`) and on `GET /auth/{id}/public/` (`contact`).
+
+**Public profile** `GET /auth/{id}/public/` (signed in; 404 for staff or inactive users): User (Public)
+fields plus `age`, `lifestyle` (answers by preference key), `ads` (their active ads, Ad (List)) and `contact`.
+
 ### 📝 Reviews & Reports (`/api/reviews/`, `/api/reports/`)
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -193,6 +220,8 @@ Field notes (create/update validation):
   "photos": [...],
   "owner": {...},
   "match_breakdown": [...],
+  "contact_request": {"id": 4, "status": "pending"},  // your own request on this ad, or null
+  "owner_contact": null,                               // {"email", "phone_number"} once accepted
   "views_count": 42
 }
 ```

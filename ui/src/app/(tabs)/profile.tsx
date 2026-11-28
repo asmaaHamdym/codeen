@@ -12,6 +12,8 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Chip } from "@/components/chip";
+import { Field } from "@/components/field";
+import { Input } from "@/components/input";
 import { Loadable } from "@/components/loadable";
 import { TAB_BAR_CLEARANCE } from "@/components/tab-bar";
 import { Text, type TextTone } from "@/components/text";
@@ -34,13 +36,37 @@ const statusLine: Record<api.VerificationStatus, { text: string; tone: TextTone 
 const roleLabel: Record<api.Role, string> = { seeker: "Seeker", host: "Host" };
 
 export default function Profile() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
   // Set by the Post ad tab after a successful post (prompts/10-post-ad.md).
   const { posted } = useLocalSearchParams<{ posted?: string }>();
   const hideToast = useCallback(() => router.setParams({ posted: undefined }), [router]);
+
+  // Contact details (prompts/14): only shared through accepted contact requests.
+  const [phone, setPhone] = useState(user?.phone_number ?? "");
+  const [phoneError, setPhoneError] = useState<string>();
+  const [savingPhone, setSavingPhone] = useState(false);
+  const [phoneToast, setPhoneToast] = useState<string | null>(null);
+  const hidePhoneToast = useCallback(() => setPhoneToast(null), []);
+  const savePhone = async () => {
+    setSavingPhone(true);
+    setPhoneError(undefined);
+    try {
+      await updateUser({ phone_number: phone.trim() });
+      setPhone(phone.trim());
+      setPhoneToast("Phone number saved");
+    } catch (err) {
+      if (err instanceof api.ApiError && err.fieldErrors.phone_number) {
+        setPhoneError(err.fieldErrors.phone_number);
+      } else {
+        setPhoneToast("Couldn't save. Try again.");
+      }
+    } finally {
+      setSavingPhone(false);
+    }
+  };
 
   const ads = useApi(api.getMyAds);
   const lifestyle = useApi(async () => {
@@ -186,6 +212,57 @@ export default function Profile() {
             }
           </Loadable>
         </Section>
+
+        {/* Contact details (designed here, prompts/14) */}
+        <Section
+          title="Contact details"
+          action={
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              onPress={() => router.push({ pathname: "/user/[id]", params: { id: String(user.id) } })}
+              className="active:opacity-70"
+            >
+              <Text variant="label" tone="accent">
+                View public profile
+              </Text>
+            </Pressable>
+          }
+        >
+          <Text variant="body-secondary" tone="tertiary">
+            Only shared with people whose contact request you accept, or who accept yours.
+          </Text>
+          <Field label="Email">
+            <Text variant="body" tone="secondary" selectable>
+              {user.email}
+            </Text>
+          </Field>
+          <Field label="Phone number">
+            <Input
+              label="Phone number"
+              value={phone}
+              onChangeText={(v) => {
+                setPhone(v);
+                setPhoneError(undefined);
+              }}
+              placeholder="+44 7700 900123"
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+              error={phoneError}
+              onSubmitEditing={savePhone}
+            />
+          </Field>
+          <Button
+            title="Save"
+            size="md"
+            variant="outline"
+            className="self-start"
+            loading={savingPhone}
+            disabled={phone.trim() === (user.phone_number ?? "")}
+            onPress={savePhone}
+          />
+        </Section>
       </View>
 
       {/* Log out (4:2005) */}
@@ -213,6 +290,14 @@ export default function Profile() {
         )}
       </Pressable>
     </ScrollView>
+      {phoneToast && (
+        <Toast
+          message={phoneToast}
+          onHide={hidePhoneToast}
+          className="absolute left-5 right-5"
+          style={{ bottom: insets.bottom + TAB_BAR_CLEARANCE + 12 }}
+        />
+      )}
       {posted === "1" && (
         <Toast
           message="Ad posted"

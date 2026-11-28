@@ -2,6 +2,8 @@ import { useState } from "react";
 import { FlatList, Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { webColumn } from "@/lib/web-column";
+
 import { Icon } from "./icon";
 import { Text } from "./text";
 
@@ -97,7 +99,7 @@ export function Select<T extends string>({
             className="absolute inset-0 bg-background/70"
           />
           <View
-            className="rounded-t-lg border border-border bg-surface pt-4"
+            className={`rounded-t-lg border border-border bg-surface pt-4 ${webColumn}`}
             style={{ maxHeight: "70%", paddingBottom: insets.bottom + 8 }}
           >
             <Text

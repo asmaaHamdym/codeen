@@ -17,6 +17,8 @@ const variants = {
     tone: "fg",
     spinner: colors.fg,
   },
+  /** [Disabled Extra Small] grey filled pill: "Pending" on a request (138:8260, 153:8506). Pass `disabled`. */
+  inactive: { container: "bg-border-strong", tone: "on-inactive", spinner: colors.border },
   /** "Reset" next to the filter CTA */
   ghost: { container: "", tone: "secondary", spinner: colors.fgSecondary },
 } as const satisfies Record<
@@ -75,7 +77,7 @@ export function Button({
       disabled={inactive}
       onPress={onPress}
       className={`flex-row items-center justify-center rounded-full active:opacity-70 ${s.container} ${
-        disabled ? disabledContainer : v.container
+        disabled && variant !== "inactive" ? disabledContainer : v.container
       } ${className ?? ""}`}
     >
       {loading ? (
@@ -83,7 +85,7 @@ export function Button({
       ) : (
         <>
           {icon ? <View>{icon}</View> : null}
-          <Text variant={s.text} tone={disabled ? "secondary" : v.tone}>
+          <Text variant={s.text} tone={disabled && variant !== "inactive" ? "secondary" : v.tone}>
             {title}
           </Text>
         </>
