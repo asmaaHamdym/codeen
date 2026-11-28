@@ -59,6 +59,7 @@ class RecommendationViewSet(viewsets.ReadOnlyModelViewSet):
             list(self.filter_queryset(self.get_queryset())),
             request.query_params.get("postcode", ""),
         )
+        ads = filter_by_keywords(ads, request.query_params.get("q", ""))
         matches = get_matches_for_ads(request.user, ads)
         ads = [ad for ad in ads if not matches[ad.id].get("excluded")]
         ads.sort(key=lambda ad: ad.created_at, reverse=True)
@@ -95,6 +96,33 @@ def filter_by_postcode(ads, raw):
         if (ad.area or "").upper().startswith(code)
         or any(str(a).upper().startswith(code) for a in (ad.preferred_areas or []))
     ]
+
+
+def filter_by_keywords(ads, raw):
+    """
+    Free-text search box: every word must appear (case-insensitive substring) somewhere
+    in the ad's title, description, city, area / postcode, preferred areas or room type,
+    or the poster's first name. Done in Python for the same JSON-list reason as postcodes.
+    """
+    words = raw.lower().split()
+    if not words:
+        return ads
+
+    def haystack(ad):
+        parts = [
+            ad.title, ad.description, ad.city, ad.area,
+            ad.get_room_type_display() if ad.room_type else "",
+            ad.owner.first_name,
+            *(str(a) for a in (ad.preferred_areas or [])),
+        ]
+        return " ".join(p or "" for p in parts).lower()
+
+    kept = []
+    for ad in ads:
+        text = haystack(ad)
+        if all(w in text for w in words):
+            kept.append(ad)
+    return kept
 
 
 class ReviewViewSet(viewsets.ModelViewSet):

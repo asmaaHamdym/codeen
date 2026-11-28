@@ -17,6 +17,7 @@ import { IconButton } from "@/components/icon-button";
 import { FlatmateCard, RoomCard } from "@/components/listing-card";
 import { MatchGate } from "@/components/match-gate";
 import { PostcodeSearch } from "@/components/postcode-search";
+import { TAB_BAR_CLEARANCE } from "@/components/tab-bar";
 import { Text } from "@/components/text";
 import { Toast, type ToastTone } from "@/components/toast";
 import * as api from "@/lib/api";
@@ -36,9 +37,6 @@ import { colors } from "@/theme/colors";
 
 const titles: Record<SearchKind, string> = { rooms: "Rooms", flatmates: "Flatmates" };
 
-/** Letters, digits and spaces only; anything else isn't a postcode, so it isn't sent. */
-const POSTCODE_CHARS = /^[A-Z0-9 ]+$/;
-
 type Results = { items: api.ListingAd[]; count: number; page: number; hasMore: boolean };
 
 export default function SearchList() {
@@ -56,8 +54,8 @@ export default function SearchList() {
   const hideToast = useCallback(() => setToast(null), []);
   const notify = useCallback((message: string, tone: ToastTone) => setToast({ message, tone }), []);
 
-  const [postcodeText, setPostcodeText] = useState("");
-  const [postcode, setPostcode] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const [keywords, setKeywords] = useState("");
   const [filters, setFilters] = useState<SearchFilters>(emptyFilters);
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -71,16 +69,15 @@ export default function SearchList() {
   const lifestyle = useApi(api.getLifestyle);
   const answeredAll = lifestyle.data?.completion_percentage === 100;
 
-  // Debounce typing; only send something that can be a postcode.
+  // Debounce typing. Keywords match postcode, area, city, title, description and more.
   useEffect(() => {
-    const code = postcodeText.trim().toUpperCase();
-    const timer = setTimeout(() => setPostcode(POSTCODE_CHARS.test(code) ? code : ""), 400);
+    const timer = setTimeout(() => setKeywords(searchText.trim().replace(/\s+/g, " ")), 400);
     return () => clearTimeout(timer);
-  }, [postcodeText]);
+  }, [searchText]);
 
   const base = useMemo(
-    () => ({ ad_type: adTypeFor[kind], country, postcode: postcode || undefined }),
-    [kind, country, postcode],
+    () => ({ ad_type: adTypeFor[kind], country, q: keywords || undefined }),
+    [kind, country, keywords],
   );
   const query = useMemo(() => toQuery(filters, base), [filters, base]);
 
@@ -137,7 +134,7 @@ export default function SearchList() {
   const header = (
     <View className="gap-3 pb-2">
       <View className="flex-row items-center gap-4">
-        <IconButton variant="plain" accessibilityLabel="Back" onPress={() => router.back()}>
+        <IconButton variant="plain" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}>
           <Icon name="back" />
         </IconButton>
         <Text variant="heading-profile" accessibilityRole="header">
@@ -145,8 +142,8 @@ export default function SearchList() {
         </Text>
       </View>
       <PostcodeSearch
-        value={postcodeText}
-        onChangeText={setPostcodeText}
+        value={searchText}
+        onChangeText={setSearchText}
         filterCount={filterCount}
         onOpenFilters={() => setSheetOpen(true)}
       />
@@ -180,7 +177,7 @@ export default function SearchList() {
       </Card>
     );
   } else if (results.items.length === 0) {
-    const narrowed = filterCount > 0 || !!postcode;
+    const narrowed = filterCount > 0 || !!keywords;
     emptyState = (
       <Card variant="panel">
         <View className="items-center gap-1">
@@ -188,7 +185,7 @@ export default function SearchList() {
             {kind === "rooms" ? "No rooms match" : "No people match"}
           </Text>
           <Text variant="body-secondary" tone="tertiary" className="text-center">
-            {narrowed ? "Try a different postcode or fewer filters." : "New ads show up here."}
+            {narrowed ? "Try a different search or fewer filters." : "New ads show up here."}
           </Text>
         </View>
         {filterCount > 0 && (
@@ -227,7 +224,7 @@ export default function SearchList() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerClassName="px-5"
-        contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 42 }}
+        contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE + 24 }}
       />
       {toast && (
         <Toast
@@ -235,7 +232,7 @@ export default function SearchList() {
           tone={toast.tone}
           onHide={hideToast}
           className="absolute left-5 right-5"
-          style={{ bottom: insets.bottom + 16 }}
+          style={{ bottom: insets.bottom + TAB_BAR_CLEARANCE + 12 }}
         />
       )}
       <FilterSheet

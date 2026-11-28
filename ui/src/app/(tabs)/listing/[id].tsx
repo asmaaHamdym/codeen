@@ -22,6 +22,7 @@ import { MatchCard } from "@/components/match-card";
 import { MatchGate } from "@/components/match-gate";
 import { PhotoPager } from "@/components/photo-pager";
 import { StatTile } from "@/components/stat-tile";
+import { TAB_BAR_CLEARANCE } from "@/components/tab-bar";
 import { Text } from "@/components/text";
 import { Toast, type ToastTone } from "@/components/toast";
 import * as api from "@/lib/api";
@@ -186,7 +187,7 @@ export default function ListingDetails() {
   return (
     <View className="flex-1 bg-background">
       <ScrollView
-        contentContainerStyle={{ paddingBottom: showFooter ? insets.bottom + FOOTER + 24 : insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + TAB_BAR_CLEARANCE + (showFooter ? FOOTER : 0) + 24 }}
       >
         <PhotoPager uris={heroUris} label={ad.title}>
           <View
@@ -238,7 +239,7 @@ export default function ListingDetails() {
       {(showFooter || toast) && (
         <View
           className="absolute left-4 right-4"
-          style={{ bottom: insets.bottom + 16 }}
+          style={{ bottom: insets.bottom + TAB_BAR_CLEARANCE + 12 }}
           pointerEvents="box-none"
         >
           {toast && <Toast message={toast.message} tone={toast.tone} onHide={hideToast} className="mb-3" />}

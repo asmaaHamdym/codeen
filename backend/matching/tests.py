@@ -69,6 +69,12 @@ class RecommendationTests(APITestCase):
         self.assertEqual(set(self.titles("?postcode=e17")), {"Blank-1", "Seeker E17"})
         self.assertEqual(self.titles("?postcode=SW10"), ["Twin"])
 
+    def test_keyword_search_matches_any_text_field(self):
+        self.assertEqual(set(self.titles("?q=e17")), {"Blank-1", "Seeker E17"})
+        self.assertEqual(self.titles("?q=leeds"), ["Blank-2"])
+        self.assertEqual(self.titles("?q=twin%20sw10"), ["Twin"])
+        self.assertEqual(self.titles("?q=nowhere"), [])
+
     def test_filters_combine(self):
         self.assertEqual(
             self.titles("?city=London&habit_tags=halal_kitchen&price_per_month__lte=700"), ["Twin"]

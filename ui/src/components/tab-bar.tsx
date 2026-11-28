@@ -21,6 +21,15 @@ export const TAB_BAR_CLEARANCE = 72 + 20;
  * area. The active tab gets a filled pill; inactive tabs are `fg-secondary`.
  */
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  // On a page with no button (search list, listing, profile), keep the tab it was opened
+  // from highlighted: the latest history entry that is a real tab, else Search.
+  const keyOf = (name: string) => state.routes.find((r) => r.name === name)?.key;
+  const history = (state as { history?: { type: string; key?: string }[] }).history ?? [];
+  const tabKeys = new Set(state.routes.filter((r) => tabs[r.name]).map((r) => r.key));
+  const activeKey =
+    [...history].reverse().find((h) => h.type === "route" && h.key && tabKeys.has(h.key))?.key ??
+    keyOf("index");
+
   return (
     <View
       role="tablist"
@@ -30,11 +39,12 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
       {state.routes.map((route, index) => {
         const tab = tabs[route.name];
         if (!tab) return null;
-        const focused = index === state.index;
+        const focused = route.key === activeKey;
+        const current = index === state.index;
 
         const onPress = () => {
           const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-          if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+          if (!current && !event.defaultPrevented) navigateToTab(route.key);
         };
 
         return (

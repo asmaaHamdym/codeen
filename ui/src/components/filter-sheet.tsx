@@ -33,7 +33,7 @@ export type FilterSheetProps = {
   /** The applied filters; the draft starts from these each time the sheet opens. */
   filters: SearchFilters;
   /** The rest of the list query, so the live count matches what Show will list. */
-  base: { ad_type: api.AdType; country: string; postcode?: string };
+  base: { ad_type: api.AdType; country: string; q?: string };
   cities: readonly string[];
   /** Schema `habit_tags` values. */
   habitTags: readonly string[];
@@ -81,7 +81,7 @@ export function FilterSheet({
     };
     // base is rebuilt by the parent each render; its fields are the real dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, draft, maxError, base.ad_type, base.country, base.postcode]);
+  }, [visible, draft, maxError, base.ad_type, base.country, base.q]);
 
   const toggleTag = (tag: string) =>
     setDraft((d) => ({

@@ -1,8 +1,9 @@
 /**
- * Search list header row (Figma "Postcode search" 136:5485): a pill postcode field and the
- * round Filters button with a lavender count badge (hidden at 0).
+ * Search list header row (Figma "Postcode search" 136:5485): a pill keyword field (postcode,
+ * area, city or any word in the ad) and the round Filters button with a lavender count badge
+ * (hidden at 0).
  */
-import { Pressable, TextInput, View } from "react-native";
+import { Platform, Pressable, TextInput, View } from "react-native";
 
 import { colors } from "@/theme/colors";
 
@@ -25,17 +26,18 @@ export function PostcodeSearch({ value, onChangeText, filterCount, onOpenFilters
         <TextInput
           value={value}
           onChangeText={onChangeText}
-          accessibilityLabel="Search by postcode"
-          placeholder="SW10"
+          accessibilityLabel="Search by postcode or keyword"
+          placeholder="SW10, Camden, ensuite…"
           placeholderTextColor={colors.fgSecondary}
           cursorColor={colors.accent}
           selectionColor={colors.accent}
-          autoCapitalize="characters"
+          autoCapitalize="none"
           autoCorrect={false}
-          autoComplete="postal-code"
           returnKeyType="search"
-          maxLength={8}
+          maxLength={60}
           className="flex-1 px-0.5 py-0 font-inter text-input-search text-fg"
+          // The pill is the field; drop the browser's focus ring drawn inside it on web.
+          style={Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : undefined}
         />
       </View>
       <Pressable

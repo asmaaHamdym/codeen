@@ -580,6 +580,8 @@ export type RecommendationQuery = {
   city?: string;
   /** Outward code or full postcode, matched as a prefix. */
   postcode?: string;
+  /** Free-text keywords; every word must appear in the ad's text, city, area or postcodes. */
+  q?: string;
   /** Every tag must be on the ad. */
   habit_tags?: string[];
   price_min?: number;
@@ -593,6 +595,7 @@ export function getRecommendations(q: RecommendationQuery): Promise<Page<Listing
   if (q.country) params.country = q.country;
   if (q.city) params.city = q.city;
   if (q.postcode) params.postcode = q.postcode;
+  if (q.q) params.q = q.q;
   if (q.habit_tags?.length) params.habit_tags = q.habit_tags.join(",");
   if (q.price_min != null) params.price_per_month__gte = String(q.price_min);
   if (q.price_max != null) params.price_per_month__lte = String(q.price_max);

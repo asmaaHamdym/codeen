@@ -53,7 +53,7 @@ export function activeGroupCount(f: SearchFilters): number {
 
 export function toQuery(
   f: SearchFilters,
-  base: { ad_type: AdType; country: string; postcode?: string },
+  base: { ad_type: AdType; country: string; q?: string },
 ): RecommendationQuery {
   return {
     ...base,

@@ -17,6 +17,7 @@ import { FormAlert } from "@/components/form-alert";
 import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/icon-button";
 import { FlatmateCard, RoomCard } from "@/components/listing-card";
+import { TAB_BAR_CLEARANCE } from "@/components/tab-bar";
 import { Text } from "@/components/text";
 import { Toast, type ToastTone } from "@/components/toast";
 import { VerifiedPill } from "@/components/verified-pill";
@@ -58,7 +59,7 @@ export default function PublicProfile() {
       <Icon name="back" />
     </IconButton>
   );
-  const padding = { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 };
+  const padding = { paddingTop: insets.top + 24, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE + 24 };
 
   if (!state.data) {
     const notFound = state.error instanceof api.ApiError && state.error.status === 404;
@@ -177,7 +178,7 @@ export default function PublicProfile() {
           tone={toast.tone}
           onHide={hideToast}
           className="absolute left-5 right-5"
-          style={{ bottom: insets.bottom + 16 }}
+          style={{ bottom: insets.bottom + TAB_BAR_CLEARANCE + 12 }}
         />
       )}
     </View>
