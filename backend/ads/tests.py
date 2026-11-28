@@ -1,7 +1,29 @@
+import io
+import shutil
+import tempfile
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from PIL import Image
 from rest_framework.test import APITestCase
 
 from .models import Ad
+
+PHOTO_MEDIA_ROOT = tempfile.mkdtemp()
+# Local temp storage, never the real bucket, even when .env configures R2.
+LOCAL_STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
+
+def png(name):
+    """A tiny in-memory PNG for upload tests."""
+    buf = io.BytesIO()
+    Image.new("RGB", (4, 4), "white").save(buf, format="PNG")
+    return SimpleUploadedFile(name, buf.getvalue(), content_type="image/png")
 
 User = get_user_model()
 
@@ -138,3 +160,34 @@ class CreateAdTests(APITestCase):
 
     def test_old_habit_tag(self):
         self.assert_rejected("habit_tags", habit_tags=["night_owl"])
+
+
+@override_settings(MEDIA_ROOT=PHOTO_MEDIA_ROOT, STORAGES=LOCAL_STORAGES)
+class PhotoUploadSizeTests(APITestCase):
+    """POST /api/ads/{id}/photos/ refuses images over the server cap (ui/prompts/12)."""
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(PHOTO_MEDIA_ROOT, ignore_errors=True)
+
+    def setUp(self):
+        self.user = User.objects.create_user(email="host@test.dev", first_name="Host", password="test-pass-123")
+        self.client.force_authenticate(self.user)
+        self.ad = Ad.objects.create(
+            owner=self.user, ad_type="room_ad", title="Sunny room",
+            price_per_month=700, country="UK", city="London",
+        )
+
+    def upload(self):
+        return self.client.post(f"/api/ads/{self.ad.id}/photos/", {"image": png("room.png")}, format="multipart")
+
+    def test_normal_photo_is_accepted(self):
+        self.assertEqual(self.upload().status_code, 201)
+
+    def test_oversized_photo_is_refused(self):
+        with patch("core.uploads.MAX_IMAGE_BYTES", 10):  # the tiny test PNG is bigger than 10 bytes
+            res = self.upload()
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("too large", str(res.data))
+        self.assertFalse(self.ad.photos.exists())

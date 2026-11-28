@@ -3,6 +3,8 @@ Serializers for verification.
 """
 from django.db import transaction
 from rest_framework import serializers
+from core.uploads import validate_image_size
+
 from .models import VerificationRequest
 
 
@@ -26,6 +28,12 @@ class VerificationRequestCreateSerializer(serializers.ModelSerializer):
         fields = ["document_type", "id_document", "selfie"]
         # document_type is optional (defaults to passport) so older clients keep working.
         # Note: images are private, not returned in response
+
+    def validate_id_document(self, value):
+        return validate_image_size(value)
+
+    def validate_selfie(self, value):
+        return validate_image_size(value)
 
     def create(self, validated_data):
         user = self.context["request"].user

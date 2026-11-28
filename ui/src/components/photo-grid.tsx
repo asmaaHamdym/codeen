@@ -1,8 +1,11 @@
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { Pressable, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 
 import type { Photo } from "@/lib/api";
+import { compressPhoto } from "@/lib/compress-photo";
+import { colors } from "@/theme/colors";
 
 import { Icon } from "./icon";
 
@@ -25,20 +28,30 @@ export function PhotoGrid({
   onChange,
   invalid = false,
 }: PhotoGridProps) {
+  // True while picked photos are being shrunk; the add slots wait so nothing is picked twice.
+  const [processing, setProcessing] = useState(false);
+
   const pick = async () => {
+    if (processing) return;
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
-      quality: 0.7,
+      // Full quality here: compressPhoto does the only JPEG encode.
+      quality: 1,
       allowsMultipleSelection: true,
       selectionLimit: MAX_PHOTOS - photos.length,
     });
     if (result.canceled) return;
-    const picked = result.assets.map((a) => ({
-      uri: a.uri,
-      mimeType: a.mimeType,
-      file: a.file,
-    }));
-    onChange([...photos, ...picked].slice(0, MAX_PHOTOS));
+    setProcessing(true);
+    try {
+      const picked = await Promise.all(
+        result.assets.map((a) =>
+          compressPhoto({ uri: a.uri, mimeType: a.mimeType, file: a.file }, "listing"),
+        ),
+      );
+      onChange([...photos, ...picked].slice(0, MAX_PHOTOS));
+    } finally {
+      setProcessing(false);
+    }
   };
 
   const remove = (index: number) =>
@@ -72,17 +85,25 @@ export function PhotoGrid({
         </View>
       );
     }
+    // Designed here: the first empty slot shows a spinner while photos are prepared.
+    const busy = processing && index === photos.length;
     return (
       <Pressable
         key={index}
         accessibilityRole="button"
-        accessibilityLabel={`Add photo ${index + 1}`}
+        accessibilityLabel={busy ? "Preparing photos" : `Add photo ${index + 1}`}
+        accessibilityState={{ disabled: processing, busy }}
+        disabled={processing}
         onPress={pick}
         className={`h-21 flex-1 items-center justify-center rounded-lg border-2 border-dashed bg-surface-field active:opacity-70 ${
           invalid ? "border-alert" : "border-border-muted"
         }`}
       >
-        <Icon name="camera" color="fgSecondary" />
+        {busy ? (
+          <ActivityIndicator color={colors.accent} />
+        ) : (
+          <Icon name="camera" color="fgSecondary" />
+        )}
       </Pressable>
     );
   };

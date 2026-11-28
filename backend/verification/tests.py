@@ -3,6 +3,7 @@ import io
 import os
 import shutil
 import tempfile
+from unittest.mock import patch
 
 from django.contrib import admin
 from django.contrib.auth import get_user_model
@@ -252,3 +253,14 @@ class VerificationTests(APITestCase):
             vr.approve(self.admin)
         self.user.refresh_from_db()
         self.assertEqual(self.user.verification_status, "verified")
+
+    # ---- size cap ----
+
+    def test_oversized_image_is_refused(self):
+        with patch("core.uploads.MAX_IMAGE_BYTES", 10):  # the tiny test PNG is bigger than 10 bytes
+            res = self.submit()
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("too large", str(res.data))
+        self.assertFalse(VerificationRequest.objects.filter(user=self.user).exists())
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.verification_status, "unverified")

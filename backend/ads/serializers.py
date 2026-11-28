@@ -8,6 +8,7 @@ from django.db.models import Avg
 from .models import Ad, AdPhoto, Favorite
 from accounts.serializers import PublicUserSerializer
 from core.preferences import calculate_match, AMENITIES, HABIT_TAGS, LANGUAGES
+from core.uploads import validate_image_size
 from matching.utils import get_match_for_ad
 
 
@@ -29,6 +30,9 @@ class AdPhotoUploadSerializer(serializers.ModelSerializer):
     class Meta:
         model = AdPhoto
         fields = ["image"]
+
+    def validate_image(self, value):
+        return validate_image_size(value)
 
 
 class AdSerializer(serializers.ModelSerializer):

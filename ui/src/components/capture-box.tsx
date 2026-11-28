@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import { ActivityIndicator, Linking, Platform, Pressable, View } from "react-native";
 
 import type { Photo } from "@/lib/api";
+import { compressPhoto } from "@/lib/compress-photo";
 import { colors } from "@/theme/colors";
 
 import { Button } from "./button";
@@ -31,7 +32,8 @@ export type CaptureBoxProps = {
   onPhoto: (photo: Photo) => void;
 };
 
-const QUALITY = 0.7;
+// Full quality from the camera and picker: compressPhoto does the only JPEG encode.
+const QUALITY = 1;
 
 export function CaptureBox({
   overlay,
@@ -59,7 +61,9 @@ export function CaptureBox({
     setCapturing(true);
     try {
       const picture = await camera.current.takePictureAsync({ quality: QUALITY, shutterSound: false });
-      onPhoto({ uri: picture.uri, mimeType: picture.format === "png" ? "image/png" : "image/jpeg" });
+      const photo = { uri: picture.uri, mimeType: picture.format === "png" ? "image/png" : "image/jpeg" };
+      // Kept inside `capturing` so the button stays in its loading state until it's ready.
+      onPhoto(await compressPhoto(photo, "id"));
     } catch {
       setMountError(true);
     } finally {
@@ -68,13 +72,19 @@ export function CaptureBox({
   };
 
   const upload = async () => {
+    if (capturing) return;
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       quality: QUALITY,
     });
     if (result.canceled) return;
     const asset = result.assets[0];
-    onPhoto({ uri: asset.uri, mimeType: asset.mimeType, file: asset.file });
+    setCapturing(true);
+    try {
+      onPhoto(await compressPhoto({ uri: asset.uri, mimeType: asset.mimeType, file: asset.file }, "id"));
+    } finally {
+      setCapturing(false);
+    }
   };
 
   return (
