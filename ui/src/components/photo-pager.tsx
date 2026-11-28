@@ -5,7 +5,7 @@
  */
 import { Image } from "expo-image";
 import { useState, type ReactNode } from "react";
-import { FlatList, View, useWindowDimensions } from "react-native";
+import { FlatList, View } from "react-native";
 
 import { Icon } from "./icon";
 import { Text } from "./text";
@@ -22,12 +22,17 @@ export type PhotoPagerProps = {
 };
 
 export function PhotoPager({ uris, label, children }: PhotoPagerProps) {
-  const { width } = useWindowDimensions();
+  // Each page is exactly as wide as the hero itself (not the window), so a photo always
+  // fills its frame and never spills sideways on web or in a narrower container.
+  const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
 
   return (
-    <View className="h-90 overflow-hidden bg-surface-raised">
-      {uris.length === 0 ? (
+    <View
+      className="h-90 w-full overflow-hidden bg-surface-raised"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+    >
+      {width === 0 ? null : uris.length === 0 ? (
         // No photo at all: designed here, the same camera mark as the cards.
         <View className="absolute inset-0 items-center justify-center">
           <Icon name="camera" color="fgSecondary" />
@@ -40,6 +45,8 @@ export function PhotoPager({ uris, label, children }: PhotoPagerProps) {
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           scrollEventThrottle={32}
+          style={{ width, height: HERO_HEIGHT }}
+          getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
           onScroll={(e) => {
             const next = Math.round(e.nativeEvent.contentOffset.x / width);
             if (next !== index) setIndex(next);
@@ -54,6 +61,23 @@ export function PhotoPager({ uris, label, children }: PhotoPagerProps) {
             />
           )}
         />
+      )}
+      {uris.length > 1 && (
+        // Page dots (designed here): one per photo, so it's clear the photo swipes. bottom-12
+        // centres them on the counter pill and clears the sheet's 24px overlap. Decorative:
+        // the counter and each photo's label already announce the position.
+        <View
+          aria-hidden
+          pointerEvents="none"
+          className="absolute bottom-12 left-0 right-0 flex-row justify-center gap-1.5"
+        >
+          {uris.map((uri, i) => (
+            <View
+              key={`${i}:${uri}`}
+              className={`size-1.5 rounded-full ${i === index ? "bg-accent" : "bg-fg opacity-60"}`}
+            />
+          ))}
+        </View>
       )}
       {uris.length > 1 && (
         <View
