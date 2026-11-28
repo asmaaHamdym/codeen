@@ -1,12 +1,20 @@
 """
 Serializers for ads, photos, and favorites.
 """
+import re
+
 from rest_framework import serializers
 from django.db.models import Avg
 from .models import Ad, AdPhoto, Favorite
 from accounts.serializers import PublicUserSerializer
-from core.preferences import calculate_match
+from core.preferences import calculate_match, AMENITIES, HABIT_TAGS, LANGUAGES
 from matching.utils import get_match_for_ad
+
+
+# UK postcode, full ("SW10 9AB") or outward code only ("SW10"), after upper-casing.
+POSTCODE_RE = re.compile(r"^[A-Z]{1,2}\d[A-Z\d]?( ?\d[A-Z]{2})?$")
+MAX_PREFERRED_AREAS = 20
+MAX_LANGUAGES = 10
 
 
 class AdPhotoSerializer(serializers.ModelSerializer):
@@ -75,8 +83,8 @@ class AdListSerializer(serializers.ModelSerializer):
         fields = [
             "id", "title", "ad_type", "room_type",
             "price_per_month", "currency",
-            "country", "city", "area",
-            "available_from", "age", "occupation",
+            "country", "city", "area", "preferred_areas",
+            "available_from", "age", "occupation", "languages",
             "primary_photo", "owner_name", "owner_avatar", "owner_verified",
             "is_favorited", "match_percent",
             "is_featured", "created_at",
@@ -114,9 +122,42 @@ class AdCreateUpdateSerializer(serializers.ModelSerializer):
         fields = "__all__"
         read_only_fields = ["id", "owner", "views_count", "created_at", "updated_at"]
 
+    def validate_area(self, value):
+        return value.strip().upper()
+
+    def validate_preferred_areas(self, value):
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise serializers.ValidationError("Must be a list of postcodes.")
+        if len(value) > MAX_PREFERRED_AREAS:
+            raise serializers.ValidationError(f"Add at most {MAX_PREFERRED_AREAS} postcodes.")
+        cleaned = []
+        for raw in value:
+            code = " ".join(raw.upper().split())
+            if not POSTCODE_RE.match(code):
+                raise serializers.ValidationError(f"'{raw}' is not a UK postcode.")
+            if code not in cleaned:
+                cleaned.append(code)
+        return cleaned
+
+    def validate_languages(self, value):
+        allowed = {v for v, _ in LANGUAGES}
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise serializers.ValidationError("Must be a list of languages.")
+        invalid = [v for v in value if v not in allowed]
+        if invalid:
+            raise serializers.ValidationError(f"Invalid languages: {invalid}")
+        unique = list(dict.fromkeys(value))
+        if len(unique) > MAX_LANGUAGES:
+            raise serializers.ValidationError(f"Add at most {MAX_LANGUAGES} languages.")
+        return unique
+
+    def validate_age(self, value):
+        if value is not None and not 18 <= value <= 99:
+            raise serializers.ValidationError("Age must be between 18 and 99.")
+        return value
+
     def validate(self, attrs):
         # Validate amenities and habit_tags are valid choices
-        from core.preferences import AMENITIES, HABIT_TAGS
         amenities = attrs.get("amenities", [])
         if amenities:
             invalid = [a for a in amenities if a not in AMENITIES]

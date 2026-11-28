@@ -15,3 +15,6 @@ staticfiles
 # Uploaded media (ID photos, selfies, ad photos): local dev only, never commit
 backend/media/
 .neon
+
+# Local DB export (contains user data)
+backend/data.json

@@ -45,11 +45,15 @@ class Ad(models.Model):
     country = models.CharField(_("country"), max_length=100)
     city = models.CharField(_("city"), max_length=100)
     area = models.CharField(_("area / postcode"), max_length=100, blank=True)
+    # Looking-for-room ads: postcodes the seeker would like to live in.
+    preferred_areas = models.JSONField(_("preferred areas"), default=list, blank=True)
 
     # Availability & demographics
     available_from = models.DateField(_("available from"), null=True, blank=True)
     age = models.PositiveIntegerField(_("age"), null=True, blank=True)
     occupation = models.CharField(_("occupation"), max_length=20, choices=OCCUPATIONS, blank=True)
+    # Languages the poster speaks (values from core.preferences.LANGUAGES).
+    languages = models.JSONField(_("languages"), default=list, blank=True)
 
     # Status
     is_active = models.BooleanField(_("active"), default=True)

@@ -175,17 +175,42 @@ OCCUPATIONS = [
     ("professional", "Professional"),
 ]
 
+# The "My habits" chips on the ad form (Figma 137:7624). Display copy and emoji live in the
+# app (ui/src/lib/lifestyle-labels.ts); these are the stored values.
 HABIT_TAGS = [
-    "early_riser",
-    "night_owl",
-    "cooks_often",
-    "meal_preps",
-    "works_from_home",
-    "studies_at_home",
-    "social_butterfly",
-    "prefers_quiet",
-    "gym_regular",
-    "prays_congregation",
+    "prays_five_daily",
+    "non_smoker",
+    "early_sleeper",
+    "halal_kitchen",
+    "fine_with_pets",
+    "no_pets",
+    "quran_dhikr_at_home",
+    "no_drinker",
+    "very_tidy",
+]
+
+# Languages the poster speaks (Ad.languages), picked from a dropdown on the ad form.
+LANGUAGES = [
+    ("arabic", "Arabic"),
+    ("english", "English"),
+    ("urdu", "Urdu"),
+    ("bengali", "Bengali"),
+    ("somali", "Somali"),
+    ("turkish", "Turkish"),
+    ("persian", "Persian"),
+    ("pashto", "Pashto"),
+    ("kurdish", "Kurdish"),
+    ("punjabi", "Punjabi"),
+    ("gujarati", "Gujarati"),
+    ("hindi", "Hindi"),
+    ("french", "French"),
+    ("malay", "Malay"),
+    ("indonesian", "Indonesian"),
+    ("hausa", "Hausa"),
+    ("swahili", "Swahili"),
+    ("amharic", "Amharic"),
+    ("tigrinya", "Tigrinya"),
+    ("spanish", "Spanish"),
 ]
 
 VERIFICATION_STATUSES = [
@@ -260,6 +285,7 @@ def schema_for_api() -> Dict[str, Any]:
         "amenities": AMENITIES,
         "occupations": [{"value": v, "label": l} for v, l in OCCUPATIONS],
         "habit_tags": HABIT_TAGS,
+        "languages": [{"value": v, "label": l} for v, l in LANGUAGES],
         "verification_statuses": [{"value": v, "label": l} for v, l in VERIFICATION_STATUSES],
         "verification_document_types": [{"value": v, "label": l} for v, l in VERIFICATION_DOCUMENT_TYPES],
         "user_roles": [{"value": v, "label": l} for v, l in USER_ROLES],

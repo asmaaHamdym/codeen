@@ -49,7 +49,8 @@ Returns:
   "room_types": [{value,label}],
   "amenities": ["disabled_access", "balcony", ...],
   "occupations": [{value,label}],
-  "habit_tags": ["early_riser", "night_owl", ...],
+  "habit_tags": ["prays_five_daily", "non_smoker", ...],
+  "languages": [{value,label}],
   "verification_statuses": [{value,label}],
   "verification_document_types": [{value,label}],
   "user_roles": [{value,label}]
@@ -149,9 +150,11 @@ Returns:
   "country": "UK",
   "city": "London",
   "area": "SW1",
+  "preferred_areas": ["SW10", "N1"],
   "available_from": "2026-02-01",
   "age": 25,
   "occupation": "professional",
+  "languages": ["arabic", "english"],
   "primary_photo": {"id": 1, "image": "/media/ads/...", "is_primary": true},
   "owner_name": "Aisha K.",
   "owner_avatar": "/media/avatars/...",
@@ -163,12 +166,19 @@ Returns:
 }
 ```
 
+Field notes (create/update validation):
+- `area`: a room ad's postcode, trimmed and upper-cased.
+- `preferred_areas`: a seeker's postcodes, up to 20, each a UK postcode or outward code (`SW10`, `N1 9AB`); upper-cased and de-duplicated.
+- `languages`: up to 10 values from `/schema/` → `languages`; de-duplicated.
+- `age`: the poster's own age, 18–99, optional.
+- `habit_tags`: values from `/schema/` → `habit_tags`.
+
 ### Ad (Detail) - adds:
 ```json
 {
   "description": "...",
   "amenities": ["fast_wifi", "near_mosque", "furnished"],
-  "habit_tags": ["early_riser", "prays_congregation"],
+  "habit_tags": ["early_sleeper", "prays_five_daily"],
   "photos": [...],
   "owner": {...},
   "match_breakdown": [...],

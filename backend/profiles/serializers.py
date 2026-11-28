@@ -65,5 +65,6 @@ class SchemaSerializer(serializers.Serializer):
     amenities = serializers.ListField(child=serializers.CharField())
     occupations = serializers.ListField(child=serializers.DictField())
     habit_tags = serializers.ListField(child=serializers.CharField())
+    languages = serializers.ListField(child=serializers.DictField())
     verification_statuses = serializers.ListField(child=serializers.DictField())
     user_roles = serializers.ListField(child=serializers.DictField())
