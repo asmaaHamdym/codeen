@@ -36,13 +36,17 @@ export function useSaveToggle() {
     [current],
   );
 
-  const toggle = useCallback((ad: Saveable) => {
+  /** `onError` runs after a refused toggle has been flipped back (e.g. to show a toast). */
+  const toggle = useCallback((ad: Saveable, onError?: () => void) => {
     const next = !ad.is_favorited;
     setSaved(ad.id, next);
     api
       .toggleFavorite(ad.id)
       .then((favorited) => setSaved(ad.id, favorited))
-      .catch(() => setSaved(ad.id, !next));
+      .catch(() => {
+        setSaved(ad.id, !next);
+        onError?.();
+      });
   }, []);
 
   return { withSaved, toggle };

@@ -70,7 +70,7 @@ Returns:
 | DELETE | `/ads/{id}/photos/` | Delete photo (`{"photo_id": 1}`) |
 | GET | `/ads/my_ads/` | Current user's ads |
 | POST | `/ads/{id}/favorite/` | Toggle favorite |
-| GET | `/ads/favorites/` | User's favorited ads |
+| GET | `/ads/favorites/` | Your favorited active ads, newest saved first, with `match_percent` (unpaginated list) |
 | GET | `/favorites/` | Same as above (alt route) |
 
 **Query Params for `/ads/` and `/recommendations/`**:

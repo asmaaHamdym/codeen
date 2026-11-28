@@ -21,7 +21,7 @@ export type ToastProps = {
 
 /**
  * Short confirmation (Figma "Ad removed" toast 4:2023: surface-raised, field border, semibold 14).
- * Figma draws it full width like a pill button; here it hugs its text, uses a softer radius and
+ * Figma draws it full width like a pill button; here it hugs its text, has square corners and
  * leads with a check so it never reads as a second CTA next to the real buttons.
  */
 export function Toast({
@@ -42,7 +42,7 @@ export function Toast({
       <View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
-        className="max-w-full flex-row items-center gap-2 rounded-md border border-border-field bg-surface-raised px-4 py-2.5 shadow-toast"
+        className="max-w-full flex-row items-center gap-2 border border-border-field bg-surface-raised px-4 py-2.5 shadow-toast"
       >
         {tone === "success" && <Icon name="check" size={16} color="accent" />}
         <Text variant="label" tone={tone === "error" ? "alert" : "fg"} className="shrink">

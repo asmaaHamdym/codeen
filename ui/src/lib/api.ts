@@ -594,6 +594,11 @@ export async function toggleFavorite(adId: number): Promise<boolean> {
   return res.favorited;
 }
 
+/** GET /api/ads/favorites/: your saved active ads, newest saved first, with match_percent. */
+export function getFavorites(): Promise<ListingAd[]> {
+  return request<ListingAd[]>("/ads/favorites/");
+}
+
 /** Photo URLs are absolute on R2 and relative ("/media/...") on a local server. */
 export function mediaUrl(url: string | null | undefined): string | null {
   if (!url) return null;

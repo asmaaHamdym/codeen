@@ -146,10 +146,16 @@ class AdViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"], permission_classes=[permissions.IsAuthenticated])
     def favorites(self, request):
-        """List current user's favorited ads."""
-        favorites = Favorite.objects.filter(user=request.user).select_related("ad", "ad__owner").prefetch_related("ad__photos")
+        """Current user's favorited active ads, newest saved first, with match_percent."""
+        favorites = (
+            Favorite.objects.filter(user=request.user, ad__is_active=True)
+            .select_related("ad", "ad__owner")
+            .prefetch_related("ad__photos")
+            .order_by("-created_at")
+        )
         ads = [f.ad for f in favorites]
-        serializer = AdListSerializer(ads, many=True, context={"request": request})
+        context = {"request": request, "matches": get_matches_for_ads(request.user, ads)}
+        serializer = AdListSerializer(ads, many=True, context=context)
         return Response(serializer.data)
 
 

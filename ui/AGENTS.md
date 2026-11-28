@@ -15,7 +15,7 @@ Features by priority (MoSCoW)
 
 - **Must:** sign-up/login with Host or Seeker role; lifestyle questionnaire; Host creates listing (photos, rent, location, house rules, lifestyle tags); all-listings and listing-details pages; filters (lifestyle, budget, city); compatibility matching with a "why you match" breakdown and a "Recommended for you" section; ID verification flow with a Verified badge; working build on a real phone via Expo Go backed by the deployed API.
 - **Should:** reviews (Seekers only, star rating plus short structured questions); block and report (reviewed by admin); seed data (15-20 listings and profiles); customized Django admin for ID review and reports.
-- **Could:** map view with pins; directions link; inquiry form; Stripe test mode (verified-listing fee); favorites; photo blur until mutual match; web build; LLM-written match summary; light/dark mode; in-app messaging. (The web build is done early: it is the judges' link, plan 13.)
+- **Could:** map view with pins; directions link; inquiry form; Stripe test mode (verified-listing fee); photo blur until mutual match; web build; LLM-written match summary; light/dark mode; in-app messaging. (The web build is done early: it is the judges' link, plan 13.)
 - **Won't (at first):** real-time chat; production-grade ID verification; real payments or rent processing; roommate agreement templates, community groups, rent split calculator; ML-based matching.
 
 Do not start Could items until the Must and Should work is done.
@@ -60,6 +60,10 @@ ui/        Expo + React Native app (this folder), talks only to the API
 - `connections.ContactRequest` (requester → ad; the recipient is `ad.owner`), `pending | accepted | declined`, one per requester and ad, so a decline is final. API: `GET/POST /api/contact-requests/`, `POST …/{id}/accept|decline/` (owner only). Sending needs all 8 lifestyle answers, enforced by the server too. Accepting reveals email + phone **both ways**: the requester sees `owner_contact` on the listing, the owner sees `contact` on the requester's public profile and the request row.
 - `(tabs)/requests` lists both directions with `RequestCard` (138:8221). A sent card shows the ad, a received card shows the person plus their newest ad (`requester_ad`); the header bubble counts received requests still pending. "Check it" opens the listing (sent) or `/user/[id]` (received). `/user/[id]` is the public profile page (`GET /api/auth/{id}/public/`). "Copy your profile link" copies `${EXPO_PUBLIC_WEB_URL}/user/{id}` (falls back to the web origin; hidden on native without it). Copy uses `expo-clipboard` (`src/lib/clipboard.ts`).
 - Profile has a "Contact details" section: read-only email and an optional phone (`PATCH /api/auth/me/`, validated server-side). `UserViewSet` only lets you change or delete your own account.
+
+## Saved
+
+- `(tabs)/saved` lists `GET /api/ads/favorites/` (active ads only, newest saved first, with `match_percent`; unpaginated) behind a Rooms / Flatmates toggle with counts. Figma has no Saved screen; it is designed from Requests + Search. The list is filtered by `useSaveToggle`'s shared heart state, so unsaving there removes the card at once ("Removed from saved" toast) and a refused unsave brings it back (`toggle(ad, onError)`).
 
 ## Matching
 

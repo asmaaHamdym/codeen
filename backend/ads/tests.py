@@ -287,3 +287,50 @@ class SeedDataTests(APITestCase):
         self.seed()
         with self.assertRaises(CommandError):
             self.seed()
+
+
+class FavoritesListTests(APITestCase):
+    """GET /api/ads/favorites/ feeds the Saved tab (ui/prompts/15-saved.md)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from core.preferences import get_preference_choices, get_preference_keys
+        from profiles.models import LifestyleProfile
+
+        from .models import Favorite
+
+        answers = {k: get_preference_choices(k)[0][0] for k in get_preference_keys()}
+        cls.host = User.objects.create_user(
+            email="favhost@test.dev", first_name="Host", password="test-pass-123", role="host"
+        )
+        cls.seeker = User.objects.create_user(
+            email="favseeker@test.dev", first_name="Seeker", password="test-pass-123"
+        )
+        for user in (cls.host, cls.seeker):
+            LifestyleProfile.objects.create(user=user, **answers)
+
+        def ad(title, **fields):
+            return Ad.objects.create(
+                owner=cls.host, ad_type=Ad.AdType.ROOM_AD, title=title,
+                price_per_month=700, country="UK", city="London", **fields,
+            )
+
+        cls.older = ad("Saved first")
+        cls.newer = ad("Saved second")
+        cls.hidden = ad("Taken down", is_active=False)
+        for saved in (cls.older, cls.newer, cls.hidden):
+            Favorite.objects.create(user=cls.seeker, ad=saved)
+
+    def setUp(self):
+        self.client.force_authenticate(self.seeker)
+
+    def test_lists_active_ads_newest_saved_first(self):
+        res = self.client.get("/api/ads/favorites/")
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual([a["title"] for a in res.json()], ["Saved second", "Saved first"])
+
+    def test_includes_match_percent(self):
+        res = self.client.get("/api/ads/favorites/")
+        for item in res.json():
+            self.assertIsInstance(item["match_percent"], (int, float))
+            self.assertTrue(item["is_favorited"])
