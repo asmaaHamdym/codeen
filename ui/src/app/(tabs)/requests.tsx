@@ -14,7 +14,7 @@ import { Loadable } from "@/components/loadable";
 import { RequestCard } from "@/components/request-card";
 import { TAB_BAR_CLEARANCE } from "@/components/tab-bar";
 import { Text } from "@/components/text";
-import { Toast } from "@/components/toast";
+import { Toast, type ToastTone } from "@/components/toast";
 import * as api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { colors } from "@/theme/colors";
@@ -32,7 +32,7 @@ export default function Requests() {
   // Optimistic answers until the list reloads; rolled back if the server refuses.
   const [answered, setAnswered] = useState<Record<number, api.ContactRequestStatus>>({});
   const [busy, setBusy] = useState<Busy>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
 
   const rows = (requests.data ?? []).map((r) => (answered[r.id] ? { ...r, status: answered[r.id] } : r));
@@ -43,13 +43,17 @@ export default function Requests() {
     setAnswered((a) => ({ ...a, [request.id]: action === "accept" ? "accepted" : "declined" }));
     try {
       await (action === "accept" ? api.acceptContactRequest : api.declineContactRequest)(request.id);
-      setToast(action === "accept" ? `You're connected with ${request.other_user.display_name}` : "Request declined");
+      setToast({
+        message: action === "accept" ? `You're connected with ${request.other_user.display_name}` : "Request declined",
+        tone: action === "accept" ? "success" : "info",
+      });
       requests.reload();
     } catch (err) {
       setAnswered(({ [request.id]: _, ...rest }) => rest);
-      setToast(
-        err instanceof api.ApiError && err.detail ? err.detail : "Couldn't update the request. Try again.",
-      );
+      setToast({
+        message: err instanceof api.ApiError && err.detail ? err.detail : "Couldn't update the request. Try again.",
+        tone: "error",
+      });
     } finally {
       setBusy(null);
     }
@@ -133,7 +137,8 @@ export default function Requests() {
 
       {toast && (
         <Toast
-          message={toast}
+          message={toast.message}
+          tone={toast.tone}
           onHide={hideToast}
           className="absolute left-5 right-5"
           style={{ bottom: insets.bottom + TAB_BAR_CLEARANCE + 12 }}

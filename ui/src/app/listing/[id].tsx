@@ -23,7 +23,7 @@ import { MatchGate } from "@/components/match-gate";
 import { PhotoPager } from "@/components/photo-pager";
 import { StatTile } from "@/components/stat-tile";
 import { Text } from "@/components/text";
-import { Toast } from "@/components/toast";
+import { Toast, type ToastTone } from "@/components/toast";
 import * as api from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatAmount, formatDay } from "@/lib/format";
@@ -52,7 +52,7 @@ export default function ListingDetails() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { withSaved, toggle } = useSaveToggle();
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
   const [sending, setSending] = useState(false);
 
@@ -123,20 +123,22 @@ export default function ListingDetails() {
 
   const sendRequest = async () => {
     if (!answeredAll) {
-      setToast("Answer the lifestyle questions to send a request");
+      setToast({ message: "Answer the lifestyle questions to send a request", tone: "info" });
       return;
     }
     setSending(true);
     try {
       await api.sendContactRequest(ad.id);
       state.reload();
-      setToast(`Request sent to ${ad.owner.display_name}`);
+      setToast({ message: `Request sent to ${ad.owner.display_name}`, tone: "success" });
     } catch (err) {
-      setToast(
-        err instanceof api.ApiError
-          ? (err.detail ?? Object.values(err.fieldErrors)[0] ?? "Couldn't send the request")
-          : "Couldn't send the request",
-      );
+      setToast({
+        message:
+          err instanceof api.ApiError
+            ? (err.detail ?? Object.values(err.fieldErrors)[0] ?? "Couldn't send the request")
+            : "Couldn't send the request",
+        tone: "error",
+      });
     } finally {
       setSending(false);
     }
@@ -146,7 +148,7 @@ export default function ListingDetails() {
     <ContactConnect
       contact={ad.owner_contact}
       profileLink={user ? profileLink(user.id) : null}
-      onCopied={setToast}
+      onCopied={(message) => setToast({ message, tone: "success" })}
     />
   );
 
@@ -238,7 +240,7 @@ export default function ListingDetails() {
           style={{ bottom: insets.bottom + 16 }}
           pointerEvents="box-none"
         >
-          {toast && <Toast message={toast} onHide={hideToast} className="mb-3" />}
+          {toast && <Toast message={toast.message} tone={toast.tone} onHide={hideToast} className="mb-3" />}
           {showFooter &&
             (request?.status === "pending" ? (
               <Button title="Pending" variant="inactive" disabled />

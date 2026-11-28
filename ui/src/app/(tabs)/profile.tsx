@@ -17,7 +17,7 @@ import { Input } from "@/components/input";
 import { Loadable } from "@/components/loadable";
 import { TAB_BAR_CLEARANCE } from "@/components/tab-bar";
 import { Text, type TextTone } from "@/components/text";
-import { Toast } from "@/components/toast";
+import { Toast, type ToastTone } from "@/components/toast";
 import { VerifyShield } from "@/components/verify-shield";
 import * as api from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -48,7 +48,7 @@ export default function Profile() {
   const [phone, setPhone] = useState(user?.phone_number ?? "");
   const [phoneError, setPhoneError] = useState<string>();
   const [savingPhone, setSavingPhone] = useState(false);
-  const [phoneToast, setPhoneToast] = useState<string | null>(null);
+  const [phoneToast, setPhoneToast] = useState<{ message: string; tone: ToastTone } | null>(null);
   const hidePhoneToast = useCallback(() => setPhoneToast(null), []);
   const savePhone = async () => {
     setSavingPhone(true);
@@ -56,12 +56,12 @@ export default function Profile() {
     try {
       await updateUser({ phone_number: phone.trim() });
       setPhone(phone.trim());
-      setPhoneToast("Phone number saved");
+      setPhoneToast({ message: "Phone number saved", tone: "success" });
     } catch (err) {
       if (err instanceof api.ApiError && err.fieldErrors.phone_number) {
         setPhoneError(err.fieldErrors.phone_number);
       } else {
-        setPhoneToast("Couldn't save. Try again.");
+        setPhoneToast({ message: "Couldn't save. Try again.", tone: "error" });
       }
     } finally {
       setSavingPhone(false);
@@ -292,7 +292,8 @@ export default function Profile() {
     </ScrollView>
       {phoneToast && (
         <Toast
-          message={phoneToast}
+          message={phoneToast.message}
+          tone={phoneToast.tone}
           onHide={hidePhoneToast}
           className="absolute left-5 right-5"
           style={{ bottom: insets.bottom + TAB_BAR_CLEARANCE + 12 }}
