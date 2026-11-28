@@ -50,10 +50,7 @@ export default function Saved() {
   const items = kind === "rooms" ? rooms : flatmates;
   const Listing = kind === "rooms" ? RoomCard : FlatmateCard;
 
-  const unsave = (ad: api.ListingAd) => {
-    toggle(ad, () => setToast({ message: "Couldn't remove it. Try again.", tone: "error" }));
-    setToast({ message: "Removed from saved", tone: "info" });
-  };
+  const notify = useCallback((message: string, tone: ToastTone) => setToast({ message, tone }), []);
 
   const header = (
     <View className="gap-5 pb-5">
@@ -74,7 +71,7 @@ export default function Saved() {
         value={kind}
         onChange={setPicked}
       />
-      {lifestyle.data && !answeredAll && ads.length > 0 && <MatchGate />}
+      {lifestyle.data && !answeredAll && ads.length > 0 && <MatchGate profile={lifestyle.data} />}
     </View>
   );
 
@@ -87,7 +84,7 @@ export default function Saved() {
           <Listing
             ad={item}
             showMatch={answeredAll}
-            onToggleSave={() => unsave(item)}
+            onToggleSave={() => toggle(item, notify)}
             onPress={() => router.push({ pathname: "/listing/[id]", params: { id: String(item.id) } })}
           />
         )}

@@ -1,22 +1,18 @@
-import { useRouter } from "expo-router";
+import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
-import { useEffect } from "react";
 
 import { TabBar } from "@/components/tab-bar";
 import { useAuth } from "@/lib/auth";
 import { colors } from "@/theme/colors";
 
 export default function TabsLayout() {
-  const router = useRouter();
-  const { consumeNewAccount } = useAuth();
+  const { user } = useAuth();
 
-  // Right after sign-up, open the lifestyle questionnaire once (prompts/08). Done here rather
-  // than in auth.tsx, because the Stack.Protected swap to the tabs races with navigation.
-  useEffect(() => {
-    if (consumeNewAccount()) {
-      router.push({ pathname: "/lifestyle/[step]", params: { step: "1", from: "signup" } });
-    }
-  }, [consumeNewAccount, router]);
+  // First login: onboarding (Figma 163:9374) until it's finished or skipped. Accounts made
+  // before onboarding existed were marked as onboarded by the migration.
+  if (user && !user.onboarded_at) {
+    return <Redirect href={{ pathname: "/onboarding/[step]", params: { step: "1" } }} />;
+  }
 
   return (
     <Tabs

@@ -1,5 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
+import type { ToastTone } from "@/components/toast";
+
 import * as api from "./api";
 
 /**
@@ -27,6 +29,8 @@ const getSnapshot = () => saved;
 
 type Saveable = { id: number; is_favorited: boolean };
 
+export type SaveNotify = (message: string, tone: ToastTone) => void;
+
 export function useSaveToggle() {
   const current = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
@@ -36,16 +40,20 @@ export function useSaveToggle() {
     [current],
   );
 
-  /** `onError` runs after a refused toggle has been flipped back (e.g. to show a toast). */
-  const toggle = useCallback((ad: Saveable, onError?: () => void) => {
+  /**
+   * `notify` gets a toast message right away ("Saved" / "Removed from saved"), and again
+   * if the request is refused and the heart is flipped back.
+   */
+  const toggle = useCallback((ad: Saveable, notify?: SaveNotify) => {
     const next = !ad.is_favorited;
     setSaved(ad.id, next);
+    notify?.(next ? "Saved" : "Removed from saved", next ? "success" : "info");
     api
       .toggleFavorite(ad.id)
       .then((favorited) => setSaved(ad.id, favorited))
       .catch(() => {
         setSaved(ad.id, !next);
-        onError?.();
+        notify?.(next ? "Couldn't save it. Try again." : "Couldn't remove it. Try again.", "error");
       });
   }, []);
 

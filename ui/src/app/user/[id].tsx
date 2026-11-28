@@ -18,7 +18,7 @@ import { Icon } from "@/components/icon";
 import { IconButton } from "@/components/icon-button";
 import { FlatmateCard, RoomCard } from "@/components/listing-card";
 import { Text } from "@/components/text";
-import { Toast } from "@/components/toast";
+import { Toast, type ToastTone } from "@/components/toast";
 import { VerifiedPill } from "@/components/verified-pill";
 import * as api from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -38,8 +38,9 @@ export default function PublicProfile() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { withSaved, toggle } = useSaveToggle();
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
+  const notify = useCallback((message: string, tone: ToastTone) => setToast({ message, tone }), []);
 
   const state = useApi<Loaded>(async () => {
     if (!Number.isInteger(userId)) throw new api.ApiError("http", 404);
@@ -131,7 +132,7 @@ export default function PublicProfile() {
           <ContactConnect
             contact={profile.contact}
             intro="You're connected. Reach out to say salaam."
-            onCopied={setToast}
+            onCopied={(message) => notify(message, "success")}
           />
         )}
 
@@ -160,7 +161,7 @@ export default function PublicProfile() {
                     key={ad.id}
                     ad={ad}
                     showMatch={showMatch && !me}
-                    onToggleSave={() => toggle(ad)}
+                    onToggleSave={() => toggle(ad, notify)}
                     onPress={() => router.push({ pathname: "/listing/[id]", params: { id: String(ad.id) } })}
                   />
                 );
@@ -172,7 +173,8 @@ export default function PublicProfile() {
 
       {toast && (
         <Toast
-          message={toast}
+          message={toast.message}
+          tone={toast.tone}
           onHide={hideToast}
           className="absolute left-5 right-5"
           style={{ bottom: insets.bottom + 16 }}

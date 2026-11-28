@@ -88,7 +88,8 @@ export function useLifestyleFlow(): LifestyleFlow {
 }
 
 /** How a run of the flow started, which decides where Finish goes. */
-export type FlowOrigin = "signup" | "profile";
+/** "gate": opened from the match gate on a list or listing; Finish returns there. */
+export type FlowOrigin = "signup" | "profile" | "gate";
 
 export function ProvideLifestyleFlow({ flow, children }: { flow: LifestyleFlow; children: ReactNode }) {
   return <LifestyleFlowContext value={flow}>{children}</LifestyleFlowContext>;

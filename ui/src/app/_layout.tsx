@@ -83,6 +83,8 @@ function RootNavigator() {
 
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
+        {/* First login; no swipe back, since there's nothing behind it. */}
+        <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         <Stack.Screen name="verify" />
         <Stack.Screen name="lifestyle" />
         <Stack.Screen name="search/[kind]" />

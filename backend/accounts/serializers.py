@@ -6,9 +6,13 @@ import re
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.contrib.auth import get_user_model
+from django.utils import timezone
+
+from core.preferences import HABIT_TAGS, LANGUAGES
 from .models import User, UserDevice
 
 PHONE_RE = re.compile(r"^[0-9+\-() ]{7,20}$")
+MAX_LANGUAGES = 10
 
 User = get_user_model()
 
@@ -24,13 +28,14 @@ class UserSerializer(serializers.ModelSerializer):
             "id", "email", "first_name", "last_name", "display_name",
             "phone_number", "date_of_birth", "avatar",
             "role", "country", "city",
+            "age", "occupation", "languages", "habit_tags", "onboarded_at",
             "verification_status", "is_verified", "verified_at",
             "email_notifications", "push_notifications",
             "created_at", "updated_at",
         ]
         read_only_fields = [
             "id", "email", "verification_status", "verified_at",
-            "created_at", "updated_at", "display_name", "is_verified",
+            "created_at", "updated_at", "display_name", "is_verified", "onboarded_at",
         ]
 
 
@@ -82,13 +87,47 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
 class UserProfileUpdateSerializer(serializers.ModelSerializer):
     """Serializer for updating own profile (excludes email/role)."""
+    # Write-only: true marks onboarding as done (sets onboarded_at once; false is ignored).
+    onboarded = serializers.BooleanField(write_only=True, required=False)
+
     class Meta:
         model = User
         fields = [
             "first_name", "last_name", "phone_number", "date_of_birth", "avatar",
             "country", "city",
+            "age", "occupation", "languages", "habit_tags", "onboarded",
             "email_notifications", "push_notifications",
         ]
+
+    def validate_age(self, value):
+        if value is not None and not 18 <= value <= 99:
+            raise serializers.ValidationError("Age must be between 18 and 99.")
+        return value
+
+    def validate_languages(self, value):
+        allowed = {v for v, _ in LANGUAGES}
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise serializers.ValidationError("Must be a list of languages.")
+        invalid = [v for v in value if v not in allowed]
+        if invalid:
+            raise serializers.ValidationError(f"Invalid languages: {invalid}")
+        unique = list(dict.fromkeys(value))
+        if len(unique) > MAX_LANGUAGES:
+            raise serializers.ValidationError(f"Add at most {MAX_LANGUAGES} languages.")
+        return unique
+
+    def validate_habit_tags(self, value):
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise serializers.ValidationError("Must be a list of habit tags.")
+        invalid = [v for v in value if v not in HABIT_TAGS]
+        if invalid:
+            raise serializers.ValidationError(f"Invalid habit tags: {invalid}")
+        return list(dict.fromkeys(value))
+
+    def update(self, instance, validated_data):
+        if validated_data.pop("onboarded", False) and instance.onboarded_at is None:
+            instance.onboarded_at = timezone.now()
+        return super().update(instance, validated_data)
 
     def validate_phone_number(self, value):
         """Optional. Digits, spaces, + - ( ), 7-20 characters with at least 7 digits."""

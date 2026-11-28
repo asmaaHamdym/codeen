@@ -14,9 +14,11 @@ from matching.utils import get_match_for_ad
 from .models import ContactRequest
 
 def user_age(user, ad=None):
-    """The age the person gave on their ad, else from their date of birth."""
+    """The age the person gave on their ad, else at onboarding, else from their date of birth."""
     if ad is not None and ad.age:
         return ad.age
+    if user.age:
+        return user.age
     dob = user.date_of_birth
     if not dob:
         return None

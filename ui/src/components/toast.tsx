@@ -13,7 +13,7 @@ export type ToastProps = {
   duration?: number;
   /** success: check icon; info: text only; error: alert-colored text. */
   tone?: ToastTone;
-  /** Layout only (position). The pill hugs its text and centres in this box. */
+  /** Layout only (position). The toast fills the width of this box. */
   className?: string;
   /** Layout only, for values that depend on insets. */
   style?: StyleProp<ViewStyle>;
@@ -21,8 +21,8 @@ export type ToastProps = {
 
 /**
  * Short confirmation (Figma "Ad removed" toast 4:2023: surface-raised, field border, semibold 14).
- * Figma draws it full width like a pill button; here it hugs its text, has square corners and
- * leads with a check so it never reads as a second CTA next to the real buttons.
+ * Full width as in Figma, but with small (10px) corners rather than a pill and a leading check,
+ * so it never reads as a second CTA next to the real buttons.
  */
 export function Toast({
   message,
@@ -38,11 +38,11 @@ export function Toast({
   }, [onHide, duration]);
 
   return (
-    <View pointerEvents="none" style={style} className={`items-center ${className ?? ""}`}>
+    <View pointerEvents="none" style={style} className={className}>
       <View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
-        className="max-w-full flex-row items-center gap-2 border border-border-field bg-surface-raised px-4 py-2.5 shadow-toast"
+        className="w-full flex-row items-center justify-center gap-2 rounded-frame border border-border-field bg-surface-raised px-4 py-2.5 shadow-toast"
       >
         {tone === "success" && <Icon name="check" size={16} color="accent" />}
         <Text variant="label" tone={tone === "error" ? "alert" : "fg"} className="shrink">

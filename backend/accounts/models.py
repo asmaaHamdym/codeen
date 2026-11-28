@@ -6,6 +6,8 @@ from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 
+from core.preferences import OCCUPATIONS
+
 
 class UserManager(BaseUserManager):
     """Custom manager for User model with email as username."""
@@ -65,6 +67,17 @@ class User(AbstractUser):
     role = models.CharField(_("role"), max_length=10, choices=Role.choices, default=Role.SEEKER)
     country = models.CharField(_("country"), max_length=100, blank=True)
     city = models.CharField(_("city"), max_length=100, blank=True)
+
+    # About you, from the first-login onboarding. Same values as the ad fields of the same name.
+    age = models.PositiveIntegerField(_("age"), null=True, blank=True)
+    # db_default too, so code from before these fields existed can still insert users.
+    occupation = models.CharField(
+        _("occupation"), max_length=20, choices=OCCUPATIONS, blank=True, default="", db_default=""
+    )
+    languages = models.JSONField(_("languages"), default=list, blank=True, db_default=[])
+    habit_tags = models.JSONField(_("habit tags"), default=list, blank=True, db_default=[])
+    # Null until the user finishes (or skips) onboarding; the app shows it while this is null.
+    onboarded_at = models.DateTimeField(_("onboarded at"), null=True, blank=True)
 
     # Verification
     verification_status = models.CharField(

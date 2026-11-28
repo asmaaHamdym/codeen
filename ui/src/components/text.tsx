@@ -32,6 +32,9 @@ const variants = {
   "label-count": "font-inter-bold text-label-count",
   "input-search": "font-inter text-input-search",
   "label-eyebrow": "font-inter-medium text-label-eyebrow",
+  /** Onboarding question eyebrow "YOUR HABITS · OPTIONAL" (163:9074): 12 semibold / 17. */
+  "label-overline": "font-inter-semibold text-label-eyebrow",
+  "body-lead": "font-inter text-body-lead",
   "heading-tile": "font-inter-bold text-heading-tile",
   /** Listing details: host card initial and the photo counter "1 / 2" (135:5057, 12 semibold). */
   "display-initial-sm": "font-inter-bold text-display-initial-sm",

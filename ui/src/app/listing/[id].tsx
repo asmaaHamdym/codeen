@@ -54,6 +54,7 @@ export default function ListingDetails() {
   const { withSaved, toggle } = useSaveToggle();
   const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
+  const notify = useCallback((message: string, tone: ToastTone) => setToast({ message, tone }), []);
   const [sending, setSending] = useState(false);
 
   const state = useApi<Loaded>(async () => {
@@ -161,7 +162,7 @@ export default function ListingDetails() {
       />
     )
   ) : (
-    <MatchGate />
+    <MatchGate profile={lifestyle} />
   );
   // Contact & Connect sits right under the price/name block, above the match card (137:6828).
   const match = (
@@ -196,7 +197,7 @@ export default function ListingDetails() {
             <IconButton
               variant={room ? "plain" : "muted"}
               accessibilityLabel={ad.is_favorited ? "Remove from saved" : "Save"}
-              onPress={() => toggle(ad)}
+              onPress={() => toggle(ad, notify)}
             >
               <Icon name="heart" color={ad.is_favorited ? "accent" : "fg"} filled={ad.is_favorited} />
             </IconButton>

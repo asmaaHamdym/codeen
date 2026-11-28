@@ -27,6 +27,13 @@ export type User = {
   role: Role;
   country: string;
   city: string;
+  /** From onboarding; same values as the ad fields of the same name. */
+  age: number | null;
+  occupation: string;
+  languages: string[];
+  habit_tags: string[];
+  /** Null until onboarding is finished or skipped; the app shows onboarding while it's null. */
+  onboarded_at: string | null;
   verification_status: VerificationStatus;
   is_verified: boolean;
   verified_at: string | null;
@@ -276,8 +283,16 @@ export function getMe(): Promise<User> {
   return request<User>("/auth/me/");
 }
 
+/** Writable fields of PATCH /api/auth/me/ (UserProfileUpdateSerializer). */
+export type UserPatch = Partial<
+  Pick<User, "phone_number" | "country" | "city" | "age" | "occupation" | "languages" | "habit_tags">
+> & {
+  /** true marks onboarding as done (the server sets `onboarded_at`). */
+  onboarded?: boolean;
+};
+
 /** PATCH /api/auth/me/ (UserProfileUpdateSerializer). Returns the updated user. */
-export function updateMe(patch: { phone_number?: string }): Promise<User> {
+export function updateMe(patch: UserPatch): Promise<User> {
   return request<User>("/auth/me/", { method: "PATCH", body: patch });
 }
 

@@ -4,7 +4,7 @@
  * Loading, error and empty states are designed here (panel-card pattern from Profile).
  */
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useState, type JSX } from "react";
+import { useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,6 +18,7 @@ import { FlatmateCard, RoomCard } from "@/components/listing-card";
 import { MatchGate } from "@/components/match-gate";
 import { PostcodeSearch } from "@/components/postcode-search";
 import { Text } from "@/components/text";
+import { Toast, type ToastTone } from "@/components/toast";
 import * as api from "@/lib/api";
 import { CITIES, COUNTRIES, type Country } from "@/lib/places";
 import {
@@ -51,6 +52,9 @@ export default function SearchList() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { withSaved, toggle } = useSaveToggle();
+  const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
+  const hideToast = useCallback(() => setToast(null), []);
+  const notify = useCallback((message: string, tone: ToastTone) => setToast({ message, tone }), []);
 
   const [postcodeText, setPostcodeText] = useState("");
   const [postcode, setPostcode] = useState("");
@@ -152,7 +156,7 @@ export default function SearchList() {
             {results.count} {resultNoun(kind, results.count)} in {countryLabel} · {order}
           </Text>
         )}
-        {lifestyle.data && !answeredAll && <MatchGate />}
+        {lifestyle.data && !answeredAll && <MatchGate profile={lifestyle.data} />}
       </View>
     </View>
   );
@@ -207,7 +211,7 @@ export default function SearchList() {
             <Listing
               ad={ad}
               showMatch={answeredAll}
-              onToggleSave={() => toggle(ad)}
+              onToggleSave={() => toggle(ad, notify)}
               onPress={() => router.push({ pathname: "/listing/[id]", params: { id: ad.id } })}
             />
           );
@@ -225,6 +229,15 @@ export default function SearchList() {
         contentContainerClassName="px-5"
         contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 42 }}
       />
+      {toast && (
+        <Toast
+          message={toast.message}
+          tone={toast.tone}
+          onHide={hideToast}
+          className="absolute left-5 right-5"
+          style={{ bottom: insets.bottom + 16 }}
+        />
+      )}
       <FilterSheet
         visible={sheetOpen}
         kind={kind}

@@ -29,6 +29,7 @@
   --color-border-subtle: #37353c; /* Button/Icon border alternate */
   --color-border-strong: #a8a7af; /* Button/Icon border */
   --color-border-muted: #414047; /* dashed photo slot border, active segmented pill (Post ad 137:7344, 109:3466) */
+  --color-track: #333238; /* upcoming step in the onboarding progress track (163:9065); not a Figma variable */
   --color-border-field: #3b3a41; /* textarea border (137:7371); also the toast border (4:2023, #3b3943) */
 
   /* Text */
@@ -116,6 +117,10 @@
   --text-label-counter-strong: 12px;
   --text-label-counter: 12px;
   --text-label-badge: 11.5px;
+
+  /* Onboarding question subtitle (163:9076): 15 regular / 22, not in the Figma type ramp */
+  --text-body-lead: 15px;
+  --text-body-lead--line-height: 1.4667; /* 22px */
 
   /* Verify flow titles (1:1052): bold, not in the Figma type ramp (prompts/07) */
   --text-display-title: 28px;

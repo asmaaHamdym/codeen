@@ -2,7 +2,7 @@
  * One lifestyle question (Figma 1:1618, restyled from its light theme to the CoDeen palette;
  * prompts/08). `step` is 1–8; `from` decides where Finish goes.
  */
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,11 +26,13 @@ export default function LifestyleQuestion() {
 
 function Question() {
   const router = useRouter();
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { preferences, answers, save } = useLifestyleFlow();
   const params = useLocalSearchParams<{ step: string; from?: string }>();
-  const from: FlowOrigin = params.from === "signup" ? "signup" : "profile";
+  const from: FlowOrigin =
+    params.from === "signup" || params.from === "gate" ? params.from : "profile";
   const step = Number(params.step);
   const total = preferences.length;
   const pref = preferences[step - 1];
@@ -54,7 +56,12 @@ function Question() {
 
   /** Where the flow goes after the last question. */
   const finish = (answeredAny: boolean) => {
-    if (from === "profile") router.dismissTo("/profile");
+    // Pops the whole questionnaire off the root stack, back to the screen with the gate.
+    if (from === "gate") {
+      const root = navigation.getParent();
+      if (root?.canGoBack()) root.goBack();
+      else router.dismissTo("/");
+    } else if (from === "profile") router.dismissTo("/profile");
     // The verify intro says "Your lifestyle profile is ready", which is only true with answers.
     else if (answeredAny) router.replace("/verify");
     else router.dismissTo("/");
