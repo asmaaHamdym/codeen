@@ -31,10 +31,11 @@ export default function TabsLayout() {
       <Tabs.Screen name="requests" />
       <Tabs.Screen name="profile" />
       <Tabs.Screen name="post-ad" />
-      {/* Pages opened from the tabs: no button of their own, but the tab bar stays. */}
-      <Tabs.Screen name="search/[kind]" options={{ href: null }} />
-      <Tabs.Screen name="listing/[id]" options={{ href: null }} />
-      <Tabs.Screen name="user/[id]" options={{ href: null }} />
+      {/* Pages opened from the tabs. No `href: null`: hidden screens redirect to the first tab.
+          TabBar gives them no button because they aren't in its list. */}
+      <Tabs.Screen name="search/[kind]" />
+      <Tabs.Screen name="listing/[id]" />
+      <Tabs.Screen name="user/[id]" />
     </Tabs>
   );
 }

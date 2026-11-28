@@ -1,4 +1,5 @@
 import type { BottomTabBarProps } from "expo-router/js-tabs";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { Icon, type IconName } from "./icon";
@@ -21,14 +22,13 @@ export const TAB_BAR_CLEARANCE = 72 + 20;
  * area. The active tab gets a filled pill; inactive tabs are `fg-secondary`.
  */
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
-  // On a page with no button (search list, listing, profile), keep the tab it was opened
-  // from highlighted: the latest history entry that is a real tab, else Search.
-  const keyOf = (name: string) => state.routes.find((r) => r.name === name)?.key;
-  const history = (state as { history?: { type: string; key?: string }[] }).history ?? [];
-  const tabKeys = new Set(state.routes.filter((r) => tabs[r.name]).map((r) => r.key));
-  const activeKey =
-    [...history].reverse().find((h) => h.type === "route" && h.key && tabKeys.has(h.key))?.key ??
-    keyOf("index");
+  // The current route when it has a button. On a page without one (search list, listing,
+  // public profile), keep the tab it was opened from highlighted, else Search.
+  const current = state.routes[state.index];
+  const [lastTab, setLastTab] = useState<string | undefined>(undefined);
+  const currentTab = current && tabs[current.name] ? current.key : undefined;
+  if (currentTab && currentTab !== lastTab) setLastTab(currentTab);
+  const activeKey = currentTab ?? lastTab ?? state.routes.find((r) => r.name === "index")?.key;
 
   return (
     <View
