@@ -1,5 +1,3 @@
-import unittest
-
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
@@ -58,11 +56,6 @@ class TagFilterTests(APITestCase):
             self.titles("/api/ads/?amenities=balcony&habit_tags=no_pets"), {"Balcony only"}
         )
 
-    # Known bug, not the tag filter: RecommendationViewSet.list() passes a page (a list)
-    # to get_matches_for_ads(), which calls .values_list() on it (matching/utils.py:56),
-    # so /api/recommendations/ 500s. Remove this decorator when that is fixed
-    # (prompts/01-backend-fixes.md step 6).
-    @unittest.expectedFailure
     def test_recommendations_filter(self):
         self.client.force_authenticate(self.seeker)
         self.assertEqual(

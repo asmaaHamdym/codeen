@@ -47,13 +47,14 @@ def get_match_for_ad(current_user, ad):
 def get_matches_for_ads(current_user, ads_queryset):
     """
     Calculate match for multiple ads efficiently.
+    `ads_queryset` may be a queryset or a list (a paginated page).
     Returns dict of ad_id -> match_data.
     """
     # Get current user's data once
     user_a_answers, user_a_dealbreakers = get_user_preference_data(current_user)
 
     # Get all ad owners' profiles in one query
-    owner_ids = ads_queryset.values_list("owner_id", flat=True).distinct()
+    owner_ids = {ad.owner_id for ad in ads_queryset}
     from profiles.models import LifestyleProfile
     profiles = LifestyleProfile.objects.filter(user_id__in=owner_ids).select_related("user")
 

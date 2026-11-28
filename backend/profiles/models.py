@@ -107,10 +107,10 @@ class LifestyleProfile(models.Model):
         return {key: getattr(self, key) for key in keys}
 
     def get_dealbreakers(self) -> dict:
-        """Return all dealbreaker flags as a dict."""
+        """Return dealbreaker flags keyed by preference key, as calculate_match expects."""
         from core.preferences import get_preference_keys
         keys = get_preference_keys()
-        return {f"{key}_dealbreaker": getattr(self, f"{key}_dealbreaker") for key in keys}
+        return {key: getattr(self, f"{key}_dealbreaker") for key in keys}
 
     def calculate_completion(self) -> int:
         """Calculate completion percentage."""

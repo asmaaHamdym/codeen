@@ -106,6 +106,10 @@ class AdListSerializer(serializers.ModelSerializer):
         return False
 
     def get_match_percent(self, obj):
+        # RecommendationViewSet scores every ad once and passes them in.
+        matches = self.context.get("matches")
+        if matches is not None and obj.id in matches:
+            return matches[obj.id].get("match_percent")
         request = self.context.get("request")
         if request and request.user.is_authenticated:
             match = get_match_for_ad(request.user, obj)

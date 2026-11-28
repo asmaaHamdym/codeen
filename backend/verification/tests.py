@@ -1,5 +1,6 @@
 """ID verification flow (prompts/06-backend-verification.md)."""
 import io
+import os
 import shutil
 import tempfile
 
@@ -33,7 +34,14 @@ def files():
     return {"id_document": image("id.png"), "selfie": image("selfie.png")}
 
 
-@override_settings(MEDIA_ROOT=MEDIA_ROOT)
+# Local temp storage, never the real bucket, even when .env configures R2.
+LOCAL_STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
+
+@override_settings(MEDIA_ROOT=MEDIA_ROOT, STORAGES=LOCAL_STORAGES)
 class VerificationTests(APITestCase):
     @classmethod
     def tearDownClass(cls):
@@ -185,3 +193,62 @@ class VerificationTests(APITestCase):
             body = str(res.data)
             self.assertNotIn("id_document", body)
             self.assertNotIn("selfie", body)
+
+    # ---- image deletion ----
+
+    def stored_paths(self):
+        vr = VerificationRequest.objects.get(user=self.user)
+        paths = [vr.id_document.path, vr.selfie.path]
+        for p in paths:
+            self.assertTrue(os.path.exists(p))
+        return vr, paths
+
+    def test_approve_deletes_images(self):
+        self.submit()
+        vr, paths = self.stored_paths()
+        with self.captureOnCommitCallbacks(execute=True):
+            vr.approve(self.admin)
+        vr.refresh_from_db()
+        self.assertFalse(vr.id_document)
+        self.assertFalse(vr.selfie)
+        for p in paths:
+            self.assertFalse(os.path.exists(p))
+
+    def test_reject_deletes_images_and_resubmit_still_works(self):
+        self.submit()
+        vr, paths = self.stored_paths()
+        with self.captureOnCommitCallbacks(execute=True):
+            vr.reject(self.admin, "Blurry photo")
+        for p in paths:
+            self.assertFalse(os.path.exists(p))
+        self.assertEqual(self.submit().status_code, 201)
+
+    def test_admin_change_form_review_deletes_images(self):
+        self.submit()
+        vr, paths = self.stored_paths()
+        self.client.force_login(self.admin)
+        with self.captureOnCommitCallbacks(execute=True):
+            res = self.client.post(
+                f"/admin/verification/verificationrequest/{vr.pk}/change/",
+                {"status": "verified", "reviewer_notes": ""},
+            )
+        self.assertEqual(res.status_code, 302)
+        for p in paths:
+            self.assertFalse(os.path.exists(p))
+
+    def test_deleting_request_deletes_images(self):
+        self.submit()
+        vr, paths = self.stored_paths()
+        with self.captureOnCommitCallbacks(execute=True):
+            vr.delete()
+        for p in paths:
+            self.assertFalse(os.path.exists(p))
+
+    def test_missing_file_does_not_block_review(self):
+        self.submit()
+        vr, paths = self.stored_paths()
+        os.remove(paths[0])  # e.g. already gone from storage
+        with self.captureOnCommitCallbacks(execute=True):
+            vr.approve(self.admin)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.verification_status, "verified")

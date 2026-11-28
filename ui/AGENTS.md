@@ -39,6 +39,7 @@ ui/        Expo + React Native app (this folder), talks only to the API
 ## Post an ad
 
 - One `(tabs)/post-ad` screen with a `Looking for a room` / `Room ad` toggle; both roles can post either, it opens on the user's role. Logic (validation, request body) lives in `src/lib/post-ad-form.ts`; location lists in `src/lib/places.ts` (country stored as `"UK"`, like seed data).
+- Only room ads have photos (2×2 `PhotoGrid`, at least one required); the seeker form has none. Placeholders in `Input`, `Textarea` and `Select` use `fg-secondary` so they never read as typed values.
 - Create is `POST /api/ads/` (JSON), then each photo `POST /api/ads/{id}/photos/`; failed photos get a retry, and success lands on Profile with an "Ad posted" toast (`?posted=1`).
 - `Ad` fields from the form: `area` (room ad postcode), `preferred_areas` (seeker postcodes), `languages` (values from schema `languages`), `age` (the poster's own age, one dropdown). `habit_tags` are the 9 "My habits" chips. Chip copy and Figma display order live in `lifestyle-labels.ts` (`amenityLabels`, `habitLabels`, `roomTypeLabels`, `inLabelOrder`).
 
