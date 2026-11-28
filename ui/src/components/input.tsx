@@ -64,7 +64,8 @@ export function Input({
         accessibilityLabel={label}
         accessibilityHint={error}
         accessibilityState={{ disabled }}
-        placeholderTextColor={focused ? colors.fgSecondary : colors.fgTertiary}
+        // Secondary grey so a placeholder never reads as a typed value (7.3:1 on surface).
+        placeholderTextColor={colors.fgSecondary}
         cursorColor={colors.accent}
         selectionColor={colors.accent}
         onFocus={(e) => {

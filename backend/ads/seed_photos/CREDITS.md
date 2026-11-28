@@ -60,3 +60,16 @@ Single room photo. By Max Vakhtbovych ([Pexels profile](https://www.pexels.com/@
 Single room photo. By Furkan Tumer ([Pexels profile](https://www.pexels.com/@furkan-tumer-1560109/)), Pexels.
 
 - `1-bedroom.jpg`: https://www.pexels.com/photo/white-bed-in-the-room-7786784/
+
+## people
+Seekers' profile photos (set as `User.avatar`). Faceless or side-on lifestyle shots on purpose, so no identifiable person stands in for a fake profile. Free under the Pexels or Unsplash License. Author shown where the photo's metadata names one.
+
+- `person-01.jpg`: studying with a laptop, from behind. Ludmila Nilava, Pexels: https://www.pexels.com/photo/7582416/
+- `person-02.jpg`: writing in a notebook by candlelight, from behind. Pexels: https://www.pexels.com/photo/19342306/
+- `person-03.jpg`: reading by a fireplace, from behind. Pexels: https://www.pexels.com/photo/16647056/
+- `person-04.jpg`: looking over a lake, from behind. Pexels: https://www.pexels.com/photo/17790502/
+- `person-05.jpg`: behind a sheer curtain. Unsplash: https://unsplash.com/photos/GCYbh3BAlMg
+- `person-06.jpg`: cooking, side view. Ana Karotkaya, Pexels: https://www.pexels.com/photo/4910153/
+- `person-07.jpg`: in a café, through the window. Skylake, Pexels: https://www.pexels.com/photo/18764904/
+- `person-08.jpg`: reading outdoors, side view. Pexels: https://www.pexels.com/photo/17279655/
+- `person-09.jpg`: working at a desk in the evening, side view. Pexels: https://www.pexels.com/photo/5615064/

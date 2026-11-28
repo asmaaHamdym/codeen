@@ -108,6 +108,17 @@ export const amenityLabels: Record<string, string> = {
   near_mosque: "🕌 Near mosque", // Figma
   furnished: "🪑 Furnished", // Figma
   near_station: "🚉 Near station", // designed here
+  bills_included: "💡 Bills included", // designed here (prompts/13)
+};
+
+/** `house_rules` on room ads (Figma "House rules field" 137:7223). Figma copy, no emoji. */
+export const houseRuleLabels: Record<string, string> = {
+  no_smoking: "No smoking",
+  no_alcohol: "No alcohol",
+  shoes_off: "Shoes off",
+  quiet_after_10pm: "Quiet after 10pm",
+  guests_with_notice: "Guests with notice",
+  no_pets: "No pets",
 };
 
 /** `habit_tags`: "My habits". All 9 from Figma. */
@@ -121,6 +132,22 @@ export const habitLabels: Record<string, string> = {
   quran_dhikr_at_home: "🤲 Quran and dhikr at home",
   no_drinker: "🚫 No drinker",
   very_tidy: "🧼 Very tidy",
+};
+
+/**
+ * `habit_tags` as Search filter chips (Filters sheet 136:5905): no emoji. The first four are
+ * Figma's copy and order; the rest reuse the "My habits" wording (designed here).
+ */
+export const habitFilterLabels: Record<string, string> = {
+  halal_kitchen: "Halal kitchen", // Figma
+  non_smoker: "No smoking", // Figma
+  prays_five_daily: "Prayer friendly", // Figma ("Prayer Friendly")
+  fine_with_pets: "Pets welcome", // Figma
+  early_sleeper: "Early sleeper",
+  no_pets: "No pets",
+  quran_dhikr_at_home: "Quran and dhikr at home",
+  no_drinker: "No drinker",
+  very_tidy: "Very tidy",
 };
 
 /** `room_types`: Figma says "One room" for a single room; "Ensuite room" is designed here. */
@@ -142,4 +169,10 @@ export function inLabelOrder(values: readonly string[], labels: Record<string, s
 export function fallbackLabel(value: string): string {
   const text = value.replace(/_/g, " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "🕌 Prayer routine": the schema label with the question's emoji ("Why you match" rows, prompts/13). */
+export function preferenceTitle(pref: PreferenceSchema): string {
+  const q = questions[pref.key];
+  return q ? `${q.emoji} ${pref.label}` : pref.label;
 }

@@ -36,6 +36,8 @@ class Ad(models.Model):
     # Amenities & habits (stored as JSON arrays)
     amenities = models.JSONField(_("amenities"), default=list, blank=True)
     habit_tags = models.JSONField(_("habit tags"), default=list, blank=True)
+    # Room ads only (values from core.preferences.HOUSE_RULES).
+    house_rules = models.JSONField(_("house rules"), default=list, blank=True)
 
     # Price
     price_per_month = models.DecimalField(_("price per month"), max_digits=10, decimal_places=2)
@@ -51,6 +53,9 @@ class Ad(models.Model):
     # Availability & demographics
     available_from = models.DateField(_("available from"), null=True, blank=True)
     age = models.PositiveIntegerField(_("age"), null=True, blank=True)
+    # Looking-for-room ads only: how long the seeker wants to stay, in months.
+    min_stay_months = models.PositiveSmallIntegerField(_("minimum stay (months)"), null=True, blank=True)
+    max_stay_months = models.PositiveSmallIntegerField(_("maximum stay (months)"), null=True, blank=True)
     occupation = models.CharField(_("occupation"), max_length=20, choices=OCCUPATIONS, blank=True)
     # Languages the poster speaks (values from core.preferences.LANGUAGES).
     languages = models.JSONField(_("languages"), default=list, blank=True)

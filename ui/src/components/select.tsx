@@ -62,7 +62,12 @@ export function Select<T extends string>({
           {selected?.leading ? (
             <Text variant="label">{selected.leading}</Text>
           ) : null}
-          <Text variant="label" numberOfLines={1} className="flex-1">
+          <Text
+            variant="label"
+            tone={selected ? "fg" : "secondary"}
+            numberOfLines={1}
+            className="flex-1"
+          >
             {selected?.label ?? placeholder}
           </Text>
         </View>

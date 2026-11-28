@@ -77,9 +77,39 @@ const icons = {
       "M3.83333 20.125C3.83333 18.0917 4.64107 16.1416 6.07885 14.7038C7.51663 13.2661 9.46667 12.4583 11.5 12.4583C13.5333 12.4583 15.4834 13.2661 16.9212 14.7038C18.3589 16.1416 19.1667 18.0917 19.1667 20.125M11.5 11.5C12.5167 11.5 13.4917 11.0961 14.2106 10.3772C14.9295 9.65835 15.3333 8.68333 15.3333 7.66667C15.3333 6.65 14.9295 5.67498 14.2106 4.95609C13.4917 4.2372 12.5167 3.83333 11.5 3.83333C10.4833 3.83333 9.50831 4.2372 8.78942 4.95609C8.07053 5.67498 7.66667 6.65 7.66667 7.66667C7.66667 8.68333 8.07053 9.65835 8.78942 10.3772C9.50831 11.0961 10.4833 11.5 11.5 11.5Z",
     ],
   },
+  /** Search tile arrow (landing 57:1206); drawn in `tileIcon` */
+  "arrow-sketch": {
+    box: 20,
+    stroke: 1.5,
+    d: [
+      "M2 9C5.5 9.5 5.94049 9.5 9.5 9.5C11.5 9.5 15.9667 9.7 17.5 9.5M11.5 16.5C12.7 13.7 15.3 11.6 17.5 9.5C14.9 8 13 6.1 11.2 3.5",
+    ],
+  },
+  /** Postcode field (136:5487): 16.17 wide, 18 tall */
+  "search-field": {
+    box: 18,
+    w: 16.17,
+    stroke: 1.3475,
+    d: [
+      "M14.1487 15.0627L11.2516 12.1656M7.41125 3.60894C6.7919 3.60894 6.17862 3.73093 5.60642 3.96795C5.03422 4.20496 4.5143 4.55236 4.07636 4.9903C3.63841 5.42825 3.29102 5.94816 3.054 6.52036C2.81699 7.09256 2.695 7.70585 2.695 8.32519C2.695 8.94454 2.81699 9.55782 3.054 10.13C3.29102 10.7022 3.63841 11.2221 4.07636 11.6601C4.5143 12.098 5.03422 12.4454 5.60642 12.6824C6.17862 12.9195 6.7919 13.0414 7.41125 13.0414C8.66208 13.0414 9.86167 12.5446 10.7461 11.6601C11.6306 10.7756 12.1275 9.57602 12.1275 8.32519C12.1275 7.07437 11.6306 5.87477 10.7461 4.9903C9.86167 4.10583 8.66208 3.60894 7.41125 3.60894Z",
+    ],
+  },
+  /** Filters button (136:5493) */
+  filters: {
+    box: 20,
+    stroke: 1.66667,
+    d: [
+      "M3.33333 5.83333H10.8333M14.1667 5.83333H16.6667M3.33333 14.1667H5.83333M9.16667 14.1667H16.6667M12.5 3.33333V8.33333M7.5 11.6667V16.6667",
+    ],
+  },
+  /** Filter sheet close (136:5884): 18px, larger than the chip `close` */
+  "close-lg": { box: 18, stroke: 1.5, d: ["M4.5 4.5L13.5 13.5M13.5 4.5L4.5 13.5"] },
   /** Tab bar: Post ad */
   plus: { box: 23, stroke: 1, d: ["M11.5 4.79167V18.2083M4.79167 11.5H18.2083"] },
-} as const satisfies Record<string, { box: number; stroke: number; d: readonly string[] }>;
+} as const satisfies Record<
+  string,
+  { box: number; w?: number; stroke: number; d: readonly string[] }
+>;
 
 export type IconName = keyof typeof icons;
 
@@ -91,12 +121,17 @@ export type IconProps = {
   color?: ColorToken;
   /** Stroke width in rendered px. Defaults to the Figma stroke. */
   strokeWidth?: number;
+  /** Fill the shape with the same color (saved heart). */
+  filled?: boolean;
 };
 
 /** Decorative by default: put the accessible label on the control that contains it. */
-export function Icon({ name, size, color = "fg", strokeWidth }: IconProps) {
-  const icon = icons[name];
+export function Icon({ name, size, color = "fg", strokeWidth, filled = false }: IconProps) {
+  const icon: { box: number; w?: number; stroke: number; d: readonly string[] } = icons[name];
   const px = size ?? icon.box;
+  // Non-square glyphs keep their Figma width; the viewBox is cropped from the left edge.
+  const boxW = icon.w ?? icon.box;
+  const pxW = (px * boxW) / icon.box;
   // Stroke is drawn in viewBox units; convert so the rendered width stays as specified.
   const stroke = (strokeWidth ?? icon.stroke) * (icon.box / px);
 
@@ -104,12 +139,13 @@ export function Icon({ name, size, color = "fg", strokeWidth }: IconProps) {
   // the native-only accessibility props into the DOM.
   return (
     <View aria-hidden>
-      <Svg width={px} height={px} viewBox={`0 0 ${icon.box} ${icon.box}`} fill="none">
+      <Svg width={pxW} height={px} viewBox={`0 0 ${boxW} ${icon.box}`} fill="none">
         {icon.d.map((d) => (
           <Path
             key={d}
             d={d}
             stroke={colors[color]}
+            fill={filled ? colors[color] : "none"}
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeLinejoin="round"

@@ -50,6 +50,7 @@ Returns:
   "amenities": ["disabled_access", "balcony", ...],
   "occupations": [{value,label}],
   "habit_tags": ["prays_five_daily", "non_smoker", ...],
+  "house_rules": ["no_smoking", "no_alcohol", "shoes_off", ...],
   "languages": [{value,label}],
   "verification_statuses": [{value,label}],
   "verification_document_types": [{value,label}],
@@ -76,8 +77,7 @@ Returns:
 - `country`, `city`, `room_type`, `occupation`
 - `price_per_month__gte`, `price_per_month__lte`
 - `available_from__gte`, `available_from__lte`
-- `amenities__contains=["wifi","parking"]`
-- `habit_tags__contains=["early_riser"]`
+- `amenities=balcony,fast_wifi` and `habit_tags=halal_kitchen,non_smoker` (comma list; the ad must have every tag)
 - `verified_only=true`
 - `search=keyword`
 - `ordering=-price_per_month,available_from,created_at`
@@ -85,7 +85,12 @@ Returns:
 ### 🎯 Recommendations / Matching (`/api/recommendations/`)
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/recommendations/` | Ads sorted by match% for current user |
+| GET | `/recommendations/` | Other users' active ads, best match first |
+
+Sorted by `match_percent` (highest first, unscored ads last, ties newest first), then paginated
+(20 per page). Ads that fail either user's dealbreaker are left out. Extra param:
+`postcode=E17` keeps room ads whose `area` starts with it and seeker ads with a
+`preferred_areas` entry that starts with it. `ordering=` is ignored here.
 
 **Response includes** (in addition to ad fields):
 ```json
@@ -172,6 +177,9 @@ Field notes (create/update validation):
 - `languages`: up to 10 values from `/schema/` → `languages`; de-duplicated.
 - `age`: the poster's own age, 18–99, optional.
 - `habit_tags`: values from `/schema/` → `habit_tags`.
+- `amenities`: values from `/schema/` → `amenities`; `bills_included` shows as "· bills included" next to the rent.
+- `house_rules`: room ads only, values from `/schema/` → `house_rules`; de-duplicated. Dropped on a `looking_for_room` ad.
+- `min_stay_months` / `max_stay_months`: seekers' ads only, 1–36, min ≤ max, both optional. Dropped (null) on a `room_ad`.
 
 ### Ad (Detail) - adds:
 ```json
@@ -179,6 +187,9 @@ Field notes (create/update validation):
   "description": "...",
   "amenities": ["fast_wifi", "near_mosque", "furnished"],
   "habit_tags": ["early_sleeper", "prays_five_daily"],
+  "house_rules": ["no_smoking", "shoes_off"],
+  "min_stay_months": null,
+  "max_stay_months": null,
   "photos": [...],
   "owner": {...},
   "match_breakdown": [...],

@@ -39,6 +39,7 @@ import {
   fallbackLabel,
   habitLabels,
   inLabelOrder,
+  houseRuleLabels,
   roomTypeLabels,
 } from "@/lib/lifestyle-labels";
 import { CITIES, COUNTRIES } from "@/lib/places";
@@ -180,7 +181,11 @@ export default function PostAd() {
     setSubmitting(true);
     try {
       const ad = await api.createAd(toInput(type, form));
-      afterUpload(ad.id, await upload(ad.id, form.photos));
+      // Only room ads have photos; a seeker's form keeps none even after switching tabs.
+      afterUpload(
+        ad.id,
+        type === "room_ad" ? await upload(ad.id, form.photos) : [],
+      );
     } catch (err) {
       if (err instanceof api.ApiError && err.kind === "http") {
         const server: FormErrors = {};
@@ -436,6 +441,59 @@ export default function PostAd() {
     </Field>,
   );
 
+  // Figma "House rules field" 137:7223: same chip row as Home features.
+  const houseRules = at(
+    "houseRules",
+    <Field label="House rules" error={errors.houseRules}>
+      <View className="flex-row flex-wrap gap-1.5">
+        {inLabelOrder(s.house_rules ?? [], houseRuleLabels).map((v) => (
+          <Chip
+            key={v}
+            label={houseRuleLabels[v] ?? fallbackLabel(v)}
+            selected={form.houseRules.includes(v)}
+            onPress={() => set("houseRules", toggle(form.houseRules, v))}
+          />
+        ))}
+      </View>
+    </Field>,
+  );
+
+  // Figma "Stay duration fields" 76:2273: two numeric inputs side by side, gap 10.
+  const stay = (
+    <View key="stay" className="flex-row gap-2.5">
+      {(
+        [
+          ["minStay", "Min stay (mo)", "6"],
+          ["maxStay", "Max stay (mo)", "12"],
+        ] as const
+      ).map(([key, label, placeholder]) => (
+        <View
+          key={key}
+          className="flex-1"
+          onLayout={(e) => {
+            positions.current[key] = e.nativeEvent.layout.y;
+          }}
+        >
+          {/* Figma labels these 13 semibold tertiary, smaller than other field labels. */}
+          <View className="gap-1.75">
+            <Text variant="label-helper-heading" tone="tertiary">
+              {label}
+            </Text>
+            <Input
+              label={label}
+              placeholder={placeholder}
+              keyboardType="number-pad"
+              maxLength={2}
+              value={form[key]}
+              error={errors[key]}
+              onChangeText={(v) => set(key, v.replace(/\D/g, ""))}
+            />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+
   const date = at(
     "date",
     <Field label={text.date} error={errors.date}>
@@ -587,6 +645,7 @@ export default function PostAd() {
         roomType,
         date,
         amenities,
+        houseRules,
         about,
         hostHeading,
         age,
@@ -595,7 +654,7 @@ export default function PostAd() {
         habits,
       ]
     : [
-        photos,
+        // No Photos for seekers: there's no room to show (review, 28 Nov).
         title,
         about,
         country,
@@ -605,6 +664,7 @@ export default function PostAd() {
         amenities,
         price,
         date,
+        stay,
         age,
         occupation,
         languages,

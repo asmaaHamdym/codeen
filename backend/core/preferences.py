@@ -168,6 +168,18 @@ AMENITIES = [
     "furnished",
     "near_station",
     "near_mosque",
+    "bills_included",
+]
+
+# House rules a host can set on a room ad (Figma "House rules field" 137:7223, in its order).
+# Display copy lives in the app (ui/src/lib/lifestyle-labels.ts).
+HOUSE_RULES = [
+    "no_smoking",
+    "no_alcohol",
+    "shoes_off",
+    "quiet_after_10pm",
+    "guests_with_notice",
+    "no_pets",
 ]
 
 OCCUPATIONS = [
@@ -285,6 +297,7 @@ def schema_for_api() -> Dict[str, Any]:
         "amenities": AMENITIES,
         "occupations": [{"value": v, "label": l} for v, l in OCCUPATIONS],
         "habit_tags": HABIT_TAGS,
+        "house_rules": HOUSE_RULES,
         "languages": [{"value": v, "label": l} for v, l in LANGUAGES],
         "verification_statuses": [{"value": v, "label": l} for v, l in VERIFICATION_STATUSES],
         "verification_document_types": [{"value": v, "label": l} for v, l in VERIFICATION_DOCUMENT_TYPES],

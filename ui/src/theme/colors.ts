@@ -9,6 +9,8 @@
 export const colors = {
   background: "#101012",
   surface: "#202023",
+  border: "#444149",
+  borderSubtle: "#37353C",
   borderStrong: "#A8A7AF",
   fg: "#F4F3F7",
   fgSecondary: "#A8A7AF",
@@ -17,6 +19,9 @@ export const colors = {
   accent: "#B6A2F2",
   onPrimary: "#17161C",
   alert: "#EE929F",
+  tileFrom: "#FCFBFF",
+  tileTo: "#DDDCE5",
+  tileIcon: "#626262",
   avatarFrom: "#DDD3EA",
   avatarTo: "#A388CF",
   avatarBorder: "#C9B8E7",

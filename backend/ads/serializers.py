@@ -7,7 +7,7 @@ from rest_framework import serializers
 from django.db.models import Avg
 from .models import Ad, AdPhoto, Favorite
 from accounts.serializers import PublicUserSerializer
-from core.preferences import calculate_match, AMENITIES, HABIT_TAGS, LANGUAGES
+from core.preferences import calculate_match, AMENITIES, HABIT_TAGS, HOUSE_RULES, LANGUAGES
 from core.uploads import validate_image_size
 from matching.utils import get_match_for_ad
 
@@ -16,6 +16,7 @@ from matching.utils import get_match_for_ad
 POSTCODE_RE = re.compile(r"^[A-Z]{1,2}\d[A-Z\d]?( ?\d[A-Z]{2})?$")
 MAX_PREFERRED_AREAS = 20
 MAX_LANGUAGES = 10
+MAX_STAY_MONTHS = 36
 
 
 class AdPhotoSerializer(serializers.ModelSerializer):
@@ -164,6 +165,25 @@ class AdCreateUpdateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Age must be between 18 and 99.")
         return value
 
+    def validate_house_rules(self, value):
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise serializers.ValidationError("Must be a list of house rules.")
+        invalid = [v for v in value if v not in HOUSE_RULES]
+        if invalid:
+            raise serializers.ValidationError(f"Invalid house rules: {invalid}")
+        return list(dict.fromkeys(value))
+
+    def _validate_stay(self, value):
+        if value is not None and not 1 <= value <= MAX_STAY_MONTHS:
+            raise serializers.ValidationError(f"Stay must be between 1 and {MAX_STAY_MONTHS} months.")
+        return value
+
+    def validate_min_stay_months(self, value):
+        return self._validate_stay(value)
+
+    def validate_max_stay_months(self, value):
+        return self._validate_stay(value)
+
     def validate(self, attrs):
         # Validate amenities and habit_tags are valid choices
         amenities = attrs.get("amenities", [])
@@ -177,6 +197,22 @@ class AdCreateUpdateSerializer(serializers.ModelSerializer):
             invalid = [h for h in habit_tags if h not in HABIT_TAGS]
             if invalid:
                 raise serializers.ValidationError({"habit_tags": f"Invalid habit tags: {invalid}"})
+
+        # House rules belong to room ads and stay lengths to seekers' ads; values sent for the
+        # other ad type are dropped rather than refused.
+        ad_type = attrs.get("ad_type", getattr(self.instance, "ad_type", None))
+        if ad_type == Ad.AdType.ROOM_AD:
+            attrs["min_stay_months"] = None
+            attrs["max_stay_months"] = None
+        elif ad_type == Ad.AdType.LOOKING_FOR_ROOM:
+            attrs["house_rules"] = []
+
+        min_stay = attrs.get("min_stay_months", getattr(self.instance, "min_stay_months", None))
+        max_stay = attrs.get("max_stay_months", getattr(self.instance, "max_stay_months", None))
+        if min_stay is not None and max_stay is not None and min_stay > max_stay:
+            raise serializers.ValidationError(
+                {"max_stay_months": "Maximum stay can't be shorter than the minimum."}
+            )
 
         return attrs
 

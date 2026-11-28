@@ -46,7 +46,7 @@ export function Textarea({
         textAlignVertical="top"
         accessibilityLabel={label}
         accessibilityHint={error}
-        placeholderTextColor={colors.fgTertiary}
+        placeholderTextColor={colors.fgSecondary}
         cursorColor={colors.accent}
         selectionColor={colors.accent}
         onFocus={(e) => {

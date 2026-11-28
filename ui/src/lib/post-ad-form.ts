@@ -26,6 +26,11 @@ export type PostAdForm = {
   occupation: string | null;
   languages: string[];
   habits: string[];
+  /** Room ads only. */
+  houseRules: string[];
+  /** Seekers' ads only, digits only. */
+  minStay: string;
+  maxStay: string;
 };
 
 /** Error keys match the form fields; the screen scrolls to the first one. */
@@ -40,6 +45,9 @@ export type FieldKey =
   | "roomType"
   | "amenities"
   | "date"
+  | "houseRules"
+  | "minStay"
+  | "maxStay"
   | "description"
   | "age"
   | "occupation"
@@ -50,6 +58,8 @@ export type FormErrors = Partial<Record<FieldKey, string>>;
 export const MAX_AREAS = 20;
 export const MAX_LANGUAGES = 10;
 const MAX_PRICE = 99_999;
+/** Matches the backend (ads/serializers.py MAX_STAY_MONTHS). */
+export const MAX_STAY_MONTHS = 36;
 
 export function initialForm(): PostAdForm {
   return {
@@ -70,6 +80,9 @@ export function initialForm(): PostAdForm {
     occupation: null,
     languages: [],
     habits: [],
+    houseRules: [],
+    minStay: "",
+    maxStay: "",
   };
 }
 
@@ -181,6 +194,19 @@ export function validate(type: AdType, form: PostAdForm): FormErrors {
   const date = parseDate(form);
   if (date && typeof date === "object") errors.date = date.error;
 
+  if (!room) {
+    const stayError = (v: string) =>
+      v && (Number(v) < 1 || Number(v) > MAX_STAY_MONTHS)
+        ? `Enter 1 to ${MAX_STAY_MONTHS} months.`
+        : undefined;
+    const min = stayError(form.minStay);
+    const max = stayError(form.maxStay);
+    if (min) errors.minStay = min;
+    if (max) errors.maxStay = max;
+    if (!min && !max && form.minStay && form.maxStay && Number(form.maxStay) < Number(form.minStay))
+      errors.maxStay = "Can't be shorter than the minimum.";
+  }
+
   return errors;
 }
 
@@ -197,6 +223,7 @@ export function fieldOrder(type: AdType): FieldKey[] {
         "roomType",
         "date",
         "amenities",
+        "houseRules",
         "description",
         "age",
         "occupation",
@@ -204,7 +231,6 @@ export function fieldOrder(type: AdType): FieldKey[] {
         "habits",
       ]
     : [
-        "photos",
         "title",
         "description",
         "country",
@@ -214,6 +240,8 @@ export function fieldOrder(type: AdType): FieldKey[] {
         "amenities",
         "price",
         "date",
+        "minStay",
+        "maxStay",
         "age",
         "occupation",
         "languages",
@@ -237,6 +265,9 @@ export const SERVER_FIELDS: Record<string, FieldKey> = {
   occupation: "occupation",
   languages: "languages",
   habit_tags: "habits",
+  house_rules: "houseRules",
+  min_stay_months: "minStay",
+  max_stay_months: "maxStay",
 };
 
 /** The request body. Call after `validate` returned no errors. */
@@ -259,5 +290,8 @@ export function toInput(type: AdType, form: PostAdForm): AdInput {
     age: form.age ? Number(form.age) : null,
     occupation: form.occupation ?? "",
     languages: form.languages,
+    house_rules: room ? form.houseRules : [],
+    min_stay_months: !room && form.minStay ? Number(form.minStay) : null,
+    max_stay_months: !room && form.maxStay ? Number(form.maxStay) : null,
   };
 }

@@ -29,6 +29,13 @@ const variants = {
   "label-meta": "font-inter text-label-meta",
   "label-action": "font-inter-semibold text-label-action",
   "label-tab": "font-inter-semibold text-label-tab",
+  "label-count": "font-inter-bold text-label-count",
+  "input-search": "font-inter text-input-search",
+  "label-eyebrow": "font-inter-medium text-label-eyebrow",
+  "heading-tile": "font-inter-bold text-heading-tile",
+  /** Listing details: host card initial and the photo counter "1 / 2" (135:5057, 12 semibold). */
+  "display-initial-sm": "font-inter-bold text-display-initial-sm",
+  "label-pager": "font-inter-semibold text-label-counter",
 } as const;
 
 /** Text colors. A prop rather than className so the default color never fights an override. */
@@ -45,6 +52,8 @@ const tones = {
   "on-primary": "text-on-primary",
   white: "text-white",
   "on-avatar": "text-on-avatar",
+  "on-tile-muted": "text-on-tile-muted",
+  "on-tile-soft": "text-on-tile-soft",
 } as const;
 
 export type TextVariant = keyof typeof variants;

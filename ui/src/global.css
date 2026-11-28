@@ -14,6 +14,9 @@
   /* Spacing: every step is 4px (p-4 = 16). NativeWind's default rem would make it 14. */
   --spacing: 4px;
 
+  /* Web only: the app renders in a centred phone-width column (max-w-app) on wide screens. */
+  --container-app: 480px;
+
   /* Surfaces */
   --color-background: #101012; /* Surface/Canvas */
   --color-surface: #202023; /* Surface/Card, Button/Icon background */
@@ -44,6 +47,17 @@
   /* Buttons */
   --color-primary: #e5e2eb; /* Button/Primary background */
   --color-on-primary: #17161c; /* Text/On primary, Button/Primary foreground */
+
+  /* Search tiles (landing 57:1164 / 57:1218; node values, not Figma variables, prompts/11) */
+  --color-tile-from: #fcfbff; /* gradient top, drawn with react-native-svg; mirrored in colors.ts */
+  --color-tile-to: #dddce5; /* gradient bottom; mirrored in colors.ts */
+  --color-on-tile-muted: #2e2c34; /* "search for" eyebrow, at 85% opacity */
+  --color-on-tile-soft: #514d5b; /* tile description, at 85% opacity */
+  --color-tile-overlay: #c6c2d5; /* arrow circle */
+  --color-tile-icon: #626262; /* arrow stroke; mirrored in colors.ts */
+
+  /* Filter sheet scrim (137:6943) */
+  --color-scrim: rgba(5, 5, 5, 0.35);
 
   /* Avatar initial (Profile photo 109:3457; node values, not Figma variables). Mirrored in colors.ts. */
   --color-avatar-from: #ddd3ea; /* gradient top */
@@ -120,6 +134,17 @@
   --text-label-tab: 11px; /* semibold */
   --text-label-tab--line-height: 1.3636; /* 15px */
 
+  /* Search (prompts/11; node values, not in the Figma type ramp) */
+  --text-label-count: 11px; /* bold, filter count badge (136:5432) */
+  --text-input-search: 15px; /* regular, postcode field (136:5491) */
+  --text-label-eyebrow: 12px; /* medium, tile "search for" + description */
+  --text-label-eyebrow--line-height: 1.4167; /* 17px */
+  --text-heading-tile: 17px; /* bold, tile title */
+  --text-heading-tile--line-height: 1.4118; /* 24px */
+
+  /* Listing details (prompts/13; node values, not in the Figma type ramp) */
+  --text-display-initial-sm: 22px; /* bold, host card initial (I129:4350;129:4326), auto line height */
+
   /* Input field text (Figma Input: Inter Regular 16 / normal line height) */
   --text-input: 16px;
 
@@ -135,6 +160,8 @@
   --radius-sm: 14px; /* profile portrait */
   --radius-md: 16px; /* input, listing card */
   --radius-lg: 20px; /* request card */
+  --radius-sheet: 26px; /* filter sheet top corners (136:5879) */
+  --radius-hero: 32px; /* listing details sheet top corners, over the photo (129:4224) */
 
   /* Shadows */
   --shadow-focus: 0 0 4px 2px rgba(182, 162, 242, 0.16); /* focused input glow (Figma Input) */

@@ -86,15 +86,40 @@ function parseError(status: number, body: unknown): ApiError {
 }
 
 // ---------- Token storage ----------
-// Secure Store on iOS/Android. It doesn't exist on web, so web keeps tokens in memory only.
+// Secure Store on iOS/Android. It doesn't exist on web, so web keeps the access token in
+// memory and the refresh token in sessionStorage: a reload keeps the session, closing the
+// tab ends it (prompts/13). After a reload the first request 401s and refreshes as usual.
 
 const ACCESS_KEY = "codeen.access";
 const REFRESH_KEY = "codeen.refresh";
 const isWeb = Platform.OS === "web";
 const memory = new Map<string, string>();
 
+/** sessionStorage can be missing or throw (private mode, blocked storage); memory still works. */
+const tabStorage = {
+  get(key: string): string | null {
+    try {
+      return globalThis.sessionStorage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  },
+  set(key: string, value: string) {
+    try {
+      globalThis.sessionStorage?.setItem(key, value);
+    } catch {}
+  },
+  remove(key: string) {
+    try {
+      globalThis.sessionStorage?.removeItem(key);
+    } catch {}
+  },
+};
+
 async function readToken(key: string): Promise<string | null> {
-  if (isWeb) return memory.get(key) ?? null;
+  if (isWeb) {
+    return memory.get(key) ?? (key === REFRESH_KEY ? tabStorage.get(key) : null);
+  }
   return SecureStore.getItemAsync(key);
 }
 
@@ -102,6 +127,7 @@ async function saveTokens({ access, refresh }: TokenPair): Promise<void> {
   if (isWeb) {
     memory.set(ACCESS_KEY, access);
     memory.set(REFRESH_KEY, refresh);
+    tabStorage.set(REFRESH_KEY, refresh);
     return;
   }
   await Promise.all([
@@ -113,6 +139,7 @@ async function saveTokens({ access, refresh }: TokenPair): Promise<void> {
 export async function clearTokens(): Promise<void> {
   if (isWeb) {
     memory.clear();
+    tabStorage.remove(REFRESH_KEY);
     return;
   }
   await Promise.all([
@@ -282,6 +309,8 @@ export type Schema = {
   amenities: string[];
   occupations: Choice[];
   habit_tags: string[];
+  /** Room ads' house rules (prompts/13). */
+  house_rules: string[];
   languages: Choice[];
 };
 
@@ -350,6 +379,11 @@ export type AdInput = {
   age?: number | null;
   occupation?: string;
   languages?: string[];
+  /** Room ads only. */
+  house_rules?: string[];
+  /** Seekers' ads only, 1–36 months. */
+  min_stay_months?: number | null;
+  max_stay_months?: number | null;
 };
 
 /** POST /api/ads/: creates the ad (photos are uploaded after, see uploadAdPhoto). */
@@ -367,6 +401,122 @@ export async function uploadAdPhoto(adId: number, photo: Photo): Promise<void> {
 /** GET /api/ads/my_ads/: the user's own ads, unpaginated. */
 export function getMyAds(): Promise<Ad[]> {
   return request<Ad[]>("/ads/my_ads/");
+}
+
+// ---------- Search (prompts/11-search.md) ----------
+
+/** AdListSerializer row from /api/recommendations/. */
+export type ListingAd = {
+  id: number;
+  title: string;
+  ad_type: AdType;
+  room_type: string;
+  price_per_month: string;
+  currency: string;
+  country: string;
+  city: string;
+  area: string;
+  preferred_areas: string[];
+  /** YYYY-MM-DD */
+  available_from: string | null;
+  age: number | null;
+  occupation: string;
+  primary_photo: { id: number; image: string } | null;
+  /** First name + last initial. */
+  owner_name: string;
+  /** Profile photo; seekers' cards show it, since their ads have no photos. */
+  owner_avatar: string | null;
+  is_favorited: boolean;
+  /** Null when there is nothing to compare; only shown once the user answered everything. */
+  match_percent: number | null;
+};
+
+// ---------- Listing details (prompts/13-listing-details.md) ----------
+
+/** One row of `calculate_match`'s breakdown; `user_a` is the viewer, `user_b` the poster. */
+export type MatchBreakdownRow = {
+  key: string;
+  /** Schema label, e.g. "Prayer routine". */
+  label: string;
+  user_a: string | null;
+  user_b: string | null;
+  /** 0 to 1: 1 is the same answer, 0 the opposite. Null when either one skipped it. */
+  agreement: number | null;
+  points: number | null;
+  weight: number;
+  skipped: boolean;
+};
+
+/** AdSerializer from GET /api/ads/{id}/. */
+export type AdDetail = Omit<
+  ListingAd,
+  "primary_photo" | "owner_name" | "owner_avatar"
+> & {
+  description: string;
+  amenities: string[];
+  habit_tags: string[];
+  languages: string[];
+  house_rules: string[];
+  min_stay_months: number | null;
+  max_stay_months: number | null;
+  photos: { id: number; image: string; is_primary: boolean; order: number }[];
+  owner: {
+    id: number;
+    display_name: string;
+    avatar: string | null;
+    role: Role;
+    is_verified: boolean;
+  };
+  /** Null when signed out; empty when there is nothing to compare or a dealbreaker failed. */
+  match_breakdown: MatchBreakdownRow[] | null;
+};
+
+export function getAd(id: number): Promise<AdDetail> {
+  return request<AdDetail>(`/ads/${id}/`);
+}
+
+/** DRF PageNumberPagination envelope. */
+export type Page<T> = { count: number; next: string | null; previous: string | null; results: T[] };
+
+export type RecommendationQuery = {
+  ad_type: AdType;
+  country?: string;
+  city?: string;
+  /** Outward code or full postcode, matched as a prefix. */
+  postcode?: string;
+  /** Every tag must be on the ad. */
+  habit_tags?: string[];
+  price_min?: number;
+  price_max?: number;
+  page?: number;
+};
+
+/** GET /api/recommendations/: other people's active ads, best match first, 20 per page. */
+export function getRecommendations(q: RecommendationQuery): Promise<Page<ListingAd>> {
+  const params: Record<string, string> = { ad_type: q.ad_type };
+  if (q.country) params.country = q.country;
+  if (q.city) params.city = q.city;
+  if (q.postcode) params.postcode = q.postcode;
+  if (q.habit_tags?.length) params.habit_tags = q.habit_tags.join(",");
+  if (q.price_min != null) params.price_per_month__gte = String(q.price_min);
+  if (q.price_max != null) params.price_per_month__lte = String(q.price_max);
+  if (q.page && q.page > 1) params.page = String(q.page);
+  const query = Object.entries(params)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join("&");
+  return request<Page<ListingAd>>(`/recommendations/?${query}`);
+}
+
+/** POST /api/ads/{id}/favorite/: toggles the heart and returns the new state. */
+export async function toggleFavorite(adId: number): Promise<boolean> {
+  const res = await request<{ favorited: boolean }>(`/ads/${adId}/favorite/`, { method: "POST" });
+  return res.favorited;
+}
+
+/** Photo URLs are absolute on R2 and relative ("/media/...") on a local server. */
+export function mediaUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  return url.startsWith("/") ? `${BASE_URL}${url}` : url;
 }
 
 // ---------- ID verification ----------

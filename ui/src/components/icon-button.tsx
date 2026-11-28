@@ -7,6 +7,10 @@ const variants = {
   default: "border-border-subtle",
   /** Icon border: tab bar and options. */
   strong: "border-border-strong",
+  /** Border/Default: Back and Save on the Search lists and cards (137:6086, 111:319). */
+  plain: "border-border",
+  /** Filter sheet close (136:5883). */
+  muted: "border-border-muted",
 } as const;
 
 export type IconButtonProps = {

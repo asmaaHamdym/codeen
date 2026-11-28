@@ -11,7 +11,8 @@ import { Outfit_900Black } from "@expo-google-fonts/outfit";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
+import { Platform, View } from "react-native";
 
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { colors } from "@/theme/colors";
@@ -22,8 +23,20 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="light" />
-      <RootNavigator />
+      <WebColumn>
+        <RootNavigator />
+      </WebColumn>
     </AuthProvider>
+  );
+}
+
+/** Web only (prompts/13): a centred phone-width column, so wide screens don't stretch the app. */
+function WebColumn({ children }: { children: ReactNode }) {
+  if (Platform.OS !== "web") return children;
+  return (
+    <View className="flex-1 items-center bg-background">
+      <View className="w-full max-w-app flex-1">{children}</View>
+    </View>
   );
 }
 
@@ -72,6 +85,8 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="verify" />
         <Stack.Screen name="lifestyle" />
+        <Stack.Screen name="search/[kind]" />
+        <Stack.Screen name="listing/[id]" />
       </Stack.Protected>
 
       {/* Dev-only; reachable by URL, never linked. */}

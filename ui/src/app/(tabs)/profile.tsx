@@ -12,7 +12,7 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Chip } from "@/components/chip";
-import { FormAlert } from "@/components/form-alert";
+import { Loadable } from "@/components/loadable";
 import { TAB_BAR_CLEARANCE } from "@/components/tab-bar";
 import { Text, type TextTone } from "@/components/text";
 import { Toast } from "@/components/toast";
@@ -20,6 +20,7 @@ import { VerifyShield } from "@/components/verify-shield";
 import * as api from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { lifestyleChips } from "@/lib/lifestyle-labels";
+import { formatPrice } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { colors } from "@/theme/colors";
 
@@ -246,43 +247,4 @@ function Section({
       {children}
     </View>
   );
-}
-
-/** Spinner while the first load runs, an error with Retry, otherwise the content. */
-function Loadable<T>({
-  state,
-  errorMessage,
-  children,
-}: {
-  state: { data: T | undefined; error: unknown; loading: boolean; reload: () => void };
-  errorMessage: string;
-  children: (data: T) => ReactNode;
-}) {
-  if (state.data !== undefined) return children(state.data);
-  if (state.error) {
-    return (
-      <View className="gap-2">
-        <FormAlert message={errorMessage} />
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={state.reload} className="self-start">
-          <Text variant="link" tone="accent">
-            Retry
-          </Text>
-        </Pressable>
-      </View>
-    );
-  }
-  return (
-    <Card variant="panel">
-      <ActivityIndicator color={colors.accent} accessibilityLabel="Loading" />
-    </Card>
-  );
-}
-
-function formatPrice(ad: api.Ad) {
-  const amount = Math.round(Number(ad.price_per_month));
-  try {
-    return `${new Intl.NumberFormat(undefined, { style: "currency", currency: ad.currency, maximumFractionDigits: 0 }).format(amount)}/mo`;
-  } catch {
-    return `${amount} ${ad.currency}/mo`;
-  }
 }

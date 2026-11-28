@@ -161,6 +161,42 @@ class CreateAdTests(APITestCase):
     def test_old_habit_tag(self):
         self.assert_rejected("habit_tags", habit_tags=["night_owl"])
 
+    # ---- Listing details fields (ui/prompts/13-listing-details.md) ----
+
+    def test_room_ad_house_rules_and_bills(self):
+        res = self.post(
+            ad_type="room_ad", house_rules=["shoes_off", "no_smoking", "shoes_off"],
+            amenities=["bills_included"], min_stay_months=6,
+        )
+        self.assertEqual(res.status_code, 201, res.content)
+        body = self.client.get(f"/api/ads/{res.json()['id']}/").json()
+        self.assertEqual(body["house_rules"], ["shoes_off", "no_smoking"])
+        self.assertEqual(body["amenities"], ["bills_included"])
+        # Stay lengths belong to seekers' ads, so a room ad drops them.
+        self.assertIsNone(body["min_stay_months"])
+
+    def test_seeker_ad_stay_lengths(self):
+        res = self.post(min_stay_months=6, max_stay_months=12, house_rules=["no_pets"])
+        self.assertEqual(res.status_code, 201, res.content)
+        ad = Ad.objects.get(id=res.json()["id"])
+        self.assertEqual((ad.min_stay_months, ad.max_stay_months), (6, 12))
+        self.assertEqual(ad.house_rules, [])
+
+    def test_unknown_house_rule(self):
+        self.assert_rejected("house_rules", ad_type="room_ad", house_rules=["no_music"])
+
+    def test_stay_out_of_range(self):
+        self.assert_rejected("min_stay_months", min_stay_months=0)
+        self.assert_rejected("max_stay_months", max_stay_months=37)
+
+    def test_max_stay_shorter_than_min(self):
+        self.assert_rejected("max_stay_months", min_stay_months=12, max_stay_months=6)
+
+    def test_schema_lists_house_rules(self):
+        body = self.client.get("/api/schema/").json()
+        self.assertEqual(body["house_rules"][0], "no_smoking")
+        self.assertIn("bills_included", body["amenities"])
+
 
 @override_settings(MEDIA_ROOT=PHOTO_MEDIA_ROOT, STORAGES=LOCAL_STORAGES)
 class PhotoUploadSizeTests(APITestCase):
@@ -191,3 +227,63 @@ class PhotoUploadSizeTests(APITestCase):
         self.assertEqual(res.status_code, 400)
         self.assertIn("too large", str(res.data))
         self.assertFalse(self.ad.photos.exists())
+
+
+class SeedDataTests(APITestCase):
+    """seed_data builds the hand-written demo (ui/prompts/12-realistic-seed.md)."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+
+        from django.test import override_settings
+
+        media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        # Never write seed files to R2 from a test run.
+        storage = override_settings(
+            MEDIA_ROOT=media,
+            STORAGES={
+                "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+                "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+            },
+        )
+        storage.enable()
+        self.addCleanup(storage.disable)
+
+    def seed(self, *args):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        call_command("seed_data", *args, stdout=StringIO())
+
+    def test_seed_builds_every_listing_with_a_picture(self):
+        from .seed_listings import LISTINGS
+
+        self.seed()
+        ads = Ad.objects.select_related("owner")
+        self.assertEqual(ads.count(), len(LISTINGS))
+        self.assertEqual(len({a.title for a in ads}), len(LISTINGS), "titles must be unique")
+        for ad in ads:
+            if ad.ad_type == Ad.AdType.ROOM_AD:
+                self.assertGreater(ad.photos.count(), 0, ad.title)
+            else:
+                self.assertTrue(ad.owner.avatar, ad.title)
+            self.assertEqual(ad.owner.lifestyle_profile.calculate_completion(), 100)
+
+    def test_replace_seed_keeps_real_accounts(self):
+        real = User.objects.create_user(email="real@test.dev", first_name="Real", password="test-pass-123")
+        Ad.objects.create(owner=real, ad_type=Ad.AdType.ROOM_AD, title="Mine", price_per_month=500,
+                          country="UK", city="London")
+        self.seed()
+        self.seed("--replace-seed")
+        self.assertTrue(Ad.objects.filter(title="Mine").exists())
+        self.assertEqual(User.objects.filter(email__endswith="@codeen.test").count(), 19)
+
+    def test_second_plain_seed_refuses(self):
+        from django.core.management.base import CommandError
+
+        self.seed()
+        with self.assertRaises(CommandError):
+            self.seed()
