@@ -76,12 +76,14 @@ function RootNavigator() {
       }}
     >
       <Stack.Protected guard={!signedIn}>
-        {/* TEMPORARY onboarding until the designed one lands (prompts/04-onboarding-auth.md). */}
+        {/* Landing carousel (prompts/17). */}
         <Stack.Screen name="welcome" />
         <Stack.Screen name="auth" />
       </Stack.Protected>
 
-      <Stack.Protected guard={signedIn}>
+      {/* Signed out, these redirect to the landing page; without redirectTo the guard picks the
+          first unguarded route alphabetically, which is `auth`. */}
+      <Stack.Protected guard={signedIn} redirectTo="/welcome">
         <Stack.Screen name="(tabs)" />
         {/* First login; no swipe back, since there's nothing behind it. */}
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />

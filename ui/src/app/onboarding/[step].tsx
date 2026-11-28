@@ -1,13 +1,15 @@
 /**
  * One onboarding step (Figma frames 163:9122 → 173:9428, in order): country, city, habits,
- * occupation, age, languages, phone. Shown on first login while `user.onboarded_at` is null.
- * Answers are kept in the flow and saved once, on the last step.
+ * occupation, age, languages, profile photo (designed here, prompts/16), phone. Shown on first
+ * login while `user.onboarded_at` is null. Answers are kept in the flow and saved once, on the
+ * last step: the photo uploads first, then the fields.
  */
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AvatarEditor } from "@/components/avatar-editor";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { Field } from "@/components/field";
@@ -15,7 +17,7 @@ import { FormAlert } from "@/components/form-alert";
 import { Input } from "@/components/input";
 import { Select } from "@/components/select";
 import { Text } from "@/components/text";
-import { ApiError } from "@/lib/api";
+import { ApiError, mediaUrl } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fallbackLabel, habitLabels } from "@/lib/lifestyle-labels";
 import { useOnboardingFlow } from "@/lib/onboarding-flow";
@@ -66,6 +68,12 @@ const STEPS: StepCopy[] = [
   },
   {
     eyebrow: "OPTIONAL",
+    title: "Add a profile photo",
+    subtitle: "Sisters see it on your ad. It doesn’t have to show your face.",
+    footer: LATER,
+  },
+  {
+    eyebrow: "OPTIONAL",
     title: "What’s your phone number?",
     subtitle: "We’ll use this to verify your account.",
     footer: LATER,
@@ -73,6 +81,7 @@ const STEPS: StepCopy[] = [
 ];
 
 const TOTAL = STEPS.length;
+const PHOTO_STEP = 7;
 
 export default function OnboardingStep() {
   const params = useLocalSearchParams<{ step: string }>();
@@ -86,8 +95,8 @@ export default function OnboardingStep() {
 function Step({ step }: { step: number }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { updateUser } = useAuth();
-  const { draft } = useOnboardingFlow();
+  const { updateUser, setAvatar } = useAuth();
+  const { draft, update } = useOnboardingFlow();
   const copy = STEPS[step - 1];
   const last = step === TOTAL;
 
@@ -100,7 +109,18 @@ function Step({ step }: { step: number }) {
     setSaving(true);
     setError(null);
     setPhoneError(undefined);
-    const { phone_number, ...rest } = draft;
+    const { phone_number, avatar, ...rest } = draft;
+    if (avatar) {
+      try {
+        await setAvatar(avatar);
+        // Uploaded: a retry after a failed fields save mustn't send it again.
+        update({ avatar: null });
+      } catch {
+        setError("Couldn't upload your photo. Try again, or go back and skip it.");
+        setSaving(false);
+        return;
+      }
+    }
     try {
       await updateUser({ ...rest, ...(withPhone ? { phone_number } : {}), onboarded: true });
       router.replace("/");
@@ -113,6 +133,8 @@ function Step({ step }: { step: number }) {
   };
 
   const next = (skipping: boolean) => {
+    // Skipping the photo step drops a photo picked there.
+    if (skipping && step === PHOTO_STEP) update({ avatar: null });
     if (last) void finish(!skipping);
     else router.push({ pathname: "/onboarding/[step]", params: { step: String(step + 1) } });
   };
@@ -319,12 +341,42 @@ function Answer({
       );
     }
 
-    case 7:
+    case PHOTO_STEP:
+      return <PhotoAnswer />;
+
+    case 8:
       return <PhoneAnswer error={phoneError} onChange={onPhoneChange} />;
 
     default:
       return null;
   }
+}
+
+function PhotoAnswer() {
+  const { user } = useAuth();
+  const { draft, update } = useOnboardingFlow();
+  const [denied, setDenied] = useState(false);
+  return (
+    <View className="items-center gap-3">
+      <AvatarEditor
+        name={user?.first_name ?? ""}
+        uri={draft.avatar?.uri ?? mediaUrl(user?.avatar)}
+        // Only a photo picked here can be dropped; an existing one is changed on Profile.
+        canRemove={!!draft.avatar}
+        onChange={(avatar) => {
+          setDenied(false);
+          update({ avatar });
+        }}
+        onRemove={() => update({ avatar: null })}
+        onDenied={() => setDenied(true)}
+      />
+      {denied && (
+        <Text variant="label-counter" tone="secondary" className="text-center">
+          Allow camera access in Settings to take a photo, or choose one from your library.
+        </Text>
+      )}
+    </View>
+  );
 }
 
 function PhoneAnswer({ error, onChange }: { error?: string; onChange: () => void }) {

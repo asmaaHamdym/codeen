@@ -4,9 +4,12 @@ Views for authentication and user management.
 from rest_framework import status, viewsets, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework_simplejwt.tokens import RefreshToken
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import update_last_login
 from .models import User, UserDevice
 from .serializers import (
     UserSerializer, PublicUserSerializer, UserRegistrationSerializer,
@@ -115,3 +118,89 @@ class UserViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         serializer.save(user=request.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+class GoogleAuthView(APIView):
+    """
+    POST /api/auth/google/ {id_token, role?}: sign in or sign up with a Google ID token
+    (ui/prompts/17). Returns the same body as login: access, refresh, user.
+
+    The user is found by Google's `sub`, then by email (and linked). A new account is
+    only created when `role` is sent; otherwise 404 {"code": "no_account"}.
+    """
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        token = request.data.get("id_token")
+        role = request.data.get("role")
+        if not token or not isinstance(token, str):
+            return Response({"detail": "id_token is required."}, status=status.HTTP_400_BAD_REQUEST)
+        if role is not None and role not in User.Role.values:
+            return Response({"role": ["Choose seeker or host."]}, status=status.HTTP_400_BAD_REQUEST)
+
+        info = verify_google_token(token)
+        if info is None:
+            return Response(
+                {"detail": "Google sign-in failed. Please try again."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        sub, email = info["sub"], User.objects.normalize_email(info["email"]).lower()
+        created = False
+        user = User.objects.filter(google_sub=sub).first()
+        if user is None:
+            user = User.objects.filter(email__iexact=email).first()
+            if user is not None:
+                user.google_sub = sub
+                user.save(update_fields=["google_sub"])
+        if user is None:
+            if role is None:
+                return Response(
+                    {"code": "no_account", "detail": "No account yet. Sign up first."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            user = User.objects.create_user(
+                email=email,
+                first_name=(info.get("given_name") or email.split("@")[0])[:150],
+                last_name=(info.get("family_name") or "")[:150],
+                password=None,  # unusable password: Google-only until they set one
+                role=role,
+                google_sub=sub,
+            )
+            created = True
+
+        if not user.is_active:
+            return Response({"detail": "This account is disabled."}, status=status.HTTP_403_FORBIDDEN)
+
+        refresh = CustomTokenObtainPairSerializer.get_token(user)
+        update_last_login(None, user)
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "user": UserSerializer(user).data,
+            },
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+GOOGLE_ISSUERS = {"accounts.google.com", "https://accounts.google.com"}
+
+
+def verify_google_token(token: str):
+    """The token's claims if Google signed it for one of our clients and the email is verified, else None."""
+    from google.auth.transport import requests as google_requests
+    from google.oauth2 import id_token
+
+    if not settings.GOOGLE_CLIENT_IDS:
+        return None
+    try:
+        # Checks the signature and expiry; audience is checked below against every client ID.
+        info = id_token.verify_oauth2_token(token, google_requests.Request())
+    except ValueError:
+        return None
+    if info.get("aud") not in settings.GOOGLE_CLIENT_IDS or info.get("iss") not in GOOGLE_ISSUERS:
+        return None
+    if info.get("email_verified") not in (True, "true") or not info.get("email") or not info.get("sub"):
+        return None
+    return info

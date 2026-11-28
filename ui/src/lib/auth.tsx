@@ -12,12 +12,16 @@ type AuthContextValue = {
   status: AuthStatus;
   user: api.User | null;
   login: (email: string, password: string) => Promise<void>;
+  /** Google ID token sign-in; pass `role` to create the account if it doesn't exist. Throws ApiError. */
+  loginWithGoogle: (idToken: string, role?: api.Role) => Promise<void>;
   register: (input: api.RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
   /** Re-reads the signed-in user, e.g. after the server changed their verification status. */
   refreshUser: () => Promise<void>;
   /** Saves profile fields (PATCH /auth/me/) and keeps the session's user in sync. Throws ApiError. */
   updateUser: (patch: api.UserPatch) => Promise<void>;
+  /** Uploads a new profile photo, or removes it with null. Throws ApiError. */
+  setAvatar: (photo: api.Photo | null) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -59,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     status,
     user,
     login: async (email, password) => signIn(await api.login(email, password)),
+    loginWithGoogle: async (idToken, role) => signIn(await api.googleLogin(idToken, role)),
     register: async (input) => {
       signIn(await api.register(input));
     },
@@ -71,6 +76,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     updateUser: async (patch) => {
       setUser(await api.updateMe(patch));
+    },
+    setAvatar: async (photo) => {
+      setUser(await (photo ? api.uploadAvatar(photo) : api.updateMe({ avatar: null })));
     },
   };
 

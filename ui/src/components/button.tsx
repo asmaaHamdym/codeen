@@ -9,6 +9,8 @@ import { Text, type TextTone } from "./text";
 const variants = {
   /** [Primary] light pill */
   primary: { container: "bg-primary", tone: "on-primary", spinner: colors.onPrimary },
+  /** Yellow pill: the landing CTA only (prompts/17). */
+  highlight: { container: "bg-highlight", tone: "on-highlight", spinner: colors.onHighlight },
   /** [Secondary] lavender pill */
   secondary: { container: "bg-accent", tone: "on-primary", spinner: colors.onPrimary },
   /** [Active Text button] dark pill with outline */
@@ -48,6 +50,8 @@ export type ButtonProps = {
   size?: ButtonSize;
   /** Glyph before the label: 18px for lg/md, 15px for sm. */
   icon?: ReactNode;
+  /** Glyph after the label, e.g. an arrow on a "next" CTA. */
+  iconEnd?: ReactNode;
   loading?: boolean;
   disabled?: boolean;
   onPress?: () => void;
@@ -60,6 +64,7 @@ export function Button({
   variant = "primary",
   size = "lg",
   icon,
+  iconEnd,
   loading = false,
   disabled = false,
   onPress,
@@ -88,6 +93,7 @@ export function Button({
           <Text variant={s.text} tone={disabled && variant !== "inactive" ? "secondary" : v.tone}>
             {title}
           </Text>
+          {iconEnd ? <View>{iconEnd}</View> : null}
         </>
       )}
     </Pressable>

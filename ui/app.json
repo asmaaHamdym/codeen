@@ -44,7 +44,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "CoDeen uses your camera to photograph your ID and take a selfie for verification.",
+          "cameraPermission": "CoDeen uses your camera for your profile photo and to photograph your ID and selfie for verification.",
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false
         }
@@ -52,11 +52,12 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "CoDeen lets you choose a photo of your ID for verification.",
-          "cameraPermission": "CoDeen uses your camera to photograph your ID and take a selfie for verification.",
+          "photosPermission": "CoDeen lets you choose photos for your profile, your ads and ID verification.",
+          "cameraPermission": "CoDeen uses your camera for your profile photo and to photograph your ID and selfie for verification.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "@react-native-google-signin/google-signin"
     ],
     "experiments": {
       "typedRoutes": true,

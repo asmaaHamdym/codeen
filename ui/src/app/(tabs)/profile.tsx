@@ -8,7 +8,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Avatar } from "@/components/avatar";
+import { AvatarEditor } from "@/components/avatar-editor";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Chip } from "@/components/chip";
@@ -36,7 +36,7 @@ const statusLine: Record<api.VerificationStatus, { text: string; tone: TextTone 
 const roleLabel: Record<api.Role, string> = { seeker: "Seeker", host: "Host" };
 
 export default function Profile() {
-  const { user, logout, updateUser } = useAuth();
+  const { user, logout, updateUser, setAvatar } = useAuth();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -48,20 +48,34 @@ export default function Profile() {
   const [phone, setPhone] = useState(user?.phone_number ?? "");
   const [phoneError, setPhoneError] = useState<string>();
   const [savingPhone, setSavingPhone] = useState(false);
-  const [phoneToast, setPhoneToast] = useState<{ message: string; tone: ToastTone } | null>(null);
-  const hidePhoneToast = useCallback(() => setPhoneToast(null), []);
+  const [toast, setToast] = useState<{ message: string; tone: ToastTone } | null>(null);
+  const hideToastMessage = useCallback(() => setToast(null), []);
+
+  // Profile photo (prompts/16): saved as soon as it's picked or removed.
+  const [savingAvatar, setSavingAvatar] = useState(false);
+  const saveAvatar = async (photo: api.Photo | null) => {
+    setSavingAvatar(true);
+    try {
+      await setAvatar(photo);
+      setToast({ message: photo ? "Photo updated" : "Photo removed", tone: "success" });
+    } catch {
+      setToast({ message: "Couldn't update your photo. Try again.", tone: "error" });
+    } finally {
+      setSavingAvatar(false);
+    }
+  };
   const savePhone = async () => {
     setSavingPhone(true);
     setPhoneError(undefined);
     try {
       await updateUser({ phone_number: phone.trim() });
       setPhone(phone.trim());
-      setPhoneToast({ message: "Phone number saved", tone: "success" });
+      setToast({ message: "Phone number saved", tone: "success" });
     } catch (err) {
       if (err instanceof api.ApiError && err.fieldErrors.phone_number) {
         setPhoneError(err.fieldErrors.phone_number);
       } else {
-        setPhoneToast({ message: "Couldn't save. Try again.", tone: "error" });
+        setToast({ message: "Couldn't save. Try again.", tone: "error" });
       }
     } finally {
       setSavingPhone(false);
@@ -94,7 +108,16 @@ export default function Profile() {
     >
       {/* Header (109:3520) */}
       <View className="flex-row items-center gap-6">
-        <Avatar name={user.first_name} uri={user.avatar} />
+        <AvatarEditor
+          name={user.first_name}
+          uri={api.mediaUrl(user.avatar)}
+          busy={savingAvatar}
+          onChange={saveAvatar}
+          onRemove={() => saveAvatar(null)}
+          onDenied={() =>
+            setToast({ message: "Allow camera access in Settings to take a photo.", tone: "info" })
+          }
+        />
         <View className="flex-1 gap-2">
           <Text variant="display-name" accessibilityRole="header" numberOfLines={1}>
             {user.first_name}
@@ -290,11 +313,11 @@ export default function Profile() {
         )}
       </Pressable>
     </ScrollView>
-      {phoneToast && (
+      {toast && (
         <Toast
-          message={phoneToast.message}
-          tone={phoneToast.tone}
-          onHide={hidePhoneToast}
+          message={toast.message}
+          tone={toast.tone}
+          onHide={hideToastMessage}
           className="absolute left-5 right-5"
           style={{ bottom: insets.bottom + TAB_BAR_CLEARANCE + 12 }}
         />

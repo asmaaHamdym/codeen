@@ -79,6 +79,9 @@ class User(AbstractUser):
     # Null until the user finishes (or skips) onboarding; the app shows it while this is null.
     onboarded_at = models.DateTimeField(_("onboarded at"), null=True, blank=True)
 
+    # Google account id (the ID token's `sub`), set by POST /api/auth/google/ (ui/prompts/17).
+    google_sub = models.CharField(_("Google account id"), max_length=255, unique=True, null=True, blank=True)
+
     # Verification
     verification_status = models.CharField(
         _("verification status"),

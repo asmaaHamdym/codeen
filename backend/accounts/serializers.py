@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from core.preferences import HABIT_TAGS, LANGUAGES
+from core.uploads import delete_file_after_commit, validate_image_size
 from .models import User, UserDevice
 
 PHONE_RE = re.compile(r"^[0-9+\-() ]{7,20}$")
@@ -124,10 +125,18 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(f"Invalid habit tags: {invalid}")
         return list(dict.fromkeys(value))
 
+    def validate_avatar(self, value):
+        return validate_image_size(value)
+
     def update(self, instance, validated_data):
         if validated_data.pop("onboarded", False) and instance.onboarded_at is None:
             instance.onboarded_at = timezone.now()
-        return super().update(instance, validated_data)
+        # Replacing or removing the photo (avatar: null) deletes the old file once saved.
+        old = instance.avatar.name if "avatar" in validated_data and instance.avatar else None
+        user = super().update(instance, validated_data)
+        if old and old != (user.avatar.name if user.avatar else None):
+            delete_file_after_commit(old, user.avatar.storage)
+        return user
 
     def validate_phone_number(self, value):
         """Optional. Digits, spaces, + - ( ), 7-20 characters with at least 7 digits."""

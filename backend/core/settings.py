@@ -181,6 +181,9 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
+# Google sign-in (ui/prompts/17): OAuth client IDs whose ID tokens we accept (the `aud` claim).
+GOOGLE_CLIENT_IDS = [c.strip() for c in os.getenv("GOOGLE_CLIENT_IDS", "").split(",") if c.strip()]
+
 # ============================================================
 # CORS
 # ============================================================

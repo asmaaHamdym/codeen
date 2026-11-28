@@ -44,6 +44,10 @@
   --color-verified: #a8d6b5; /* Text/Verification link */
   --color-verified-muted: #a0afb2; /* Text/Verification muted */
   --color-alert: #ee929f; /* Text/Alert */
+  /* Yellow highlight (landing CTA, prompts/17; from the user's reference palette, not Figma).
+     on-highlight on highlight 11.1:1; highlight on background 11.7:1. */
+  --color-highlight: #f9c433;
+  --color-on-highlight: #17161c;
 
   /* Buttons */
   --color-primary: #e5e2eb; /* Button/Primary background */

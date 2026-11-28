@@ -12,6 +12,8 @@ const PRESETS = {
   listing: { maxEdge: 1600, compress: 0.7 },
   /** ID document and selfie: larger and less compressed so the reviewer can read the text. */
   id: { maxEdge: 2000, compress: 0.8 },
+  /** Profile photo: shown at 84 px, or across a seeker ad's hero at most. */
+  avatar: { maxEdge: 800, compress: 0.75 },
 } as const;
 
 export type PhotoPreset = keyof typeof PRESETS;

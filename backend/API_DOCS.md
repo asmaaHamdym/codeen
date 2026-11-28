@@ -21,8 +21,9 @@ Production:  https://your-render-app.onrender.com/api/
 |--------|----------|-------------|
 | POST | `/auth/register/` | Register new user (email, first_name, role, password) |
 | POST | `/auth/login/` | Get JWT tokens + user data |
+| POST | `/auth/google/` | Google sign-in: `{id_token, role?}` → same body as login (201 when created). Unknown Google account without `role` → 404 `{"code": "no_account"}`; bad/unverified token → 400. Needs `GOOGLE_CLIENT_IDS` |
 | POST | `/auth/refresh/` | Refresh access token |
-| GET/PUT/PATCH | `/me/` | Current user's profile. `phone_number` optional: 7–20 of digits, spaces, `+ - ( )`, at least 7 digits; trimmed |
+| GET/PUT/PATCH | `/me/` | Current user's profile. `phone_number` optional: 7–20 of digits, spaces, `+ - ( )`, at least 7 digits; trimmed. `avatar`: send the image as a multipart `PATCH` (max 10 MB), or JSON `{"avatar": null}` to remove it; the old file is deleted |
 | GET | `/{id}/public/` | Someone's public profile page (see below) |
 | POST | `/logout/` | Blacklist refresh token |
 | POST | `/register_device/` | Register push notification token |

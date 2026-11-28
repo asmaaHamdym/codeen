@@ -11,12 +11,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
 import { FormAlert } from "@/components/form-alert";
+import { GoogleButton, isGoogleAvailable } from "@/components/google-button";
 import { Icon } from "@/components/icon";
 import { Input } from "@/components/input";
 import { RoleCard } from "@/components/role-card";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Text } from "@/components/text";
-import { ApiError, type Role } from "@/lib/api";
+import { ApiError, isNoAccountError, type Role } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 const sisters = require("@/assets/illustrations/sisters.svg");
@@ -43,6 +44,8 @@ const messages = {
   badLogin: "That email and password don't match. Try again.",
   network: "Can't reach CoDeen right now. Check your connection and try again.",
   server: "Something went wrong on our side. Please try again.",
+  googleNoAccount: "No account yet. Pick Seeker or Host, then continue with Google.",
+  googleUnavailable: "Google sign-in isn't available right now. Try again or use your email.",
 } as const;
 
 /** Server field names → the fields on this screen. */
@@ -71,7 +74,7 @@ export default function AuthScreen() {
   const [emailTaken, setEmailTaken] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const { login, register } = useAuth();
+  const { login, register, loginWithGoogle } = useAuth();
   const insets = useSafeAreaInsets();
   const nameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -148,6 +151,21 @@ export default function AuthScreen() {
     if (!placed) setFormError(err.detail ?? Object.values(err.fieldErrors)[0] ?? messages.server);
     else if (err.detail) setFormError(err.detail);
     showErrors(next);
+  };
+
+  /** Google hands back an ID token; on Sign up it carries the chosen role (prompts/17). */
+  const continueWithGoogle = async (idToken: string) => {
+    clearErrors();
+    try {
+      await loginWithGoogle(idToken, isSignup ? role : undefined);
+    } catch (err) {
+      if (isNoAccountError(err)) {
+        switchMode("signup");
+        setFormError(messages.googleNoAccount);
+      } else {
+        handleError(err);
+      }
+    }
   };
 
   const submit = async () => {
@@ -301,6 +319,23 @@ export default function AuthScreen() {
           onPress={submit}
           className="mt-4"
         />
+
+        {isGoogleAvailable ? (
+          <>
+            <View className="mt-4 flex-row items-center gap-3" aria-hidden>
+              <View className="h-px flex-1 bg-border" />
+              <Text variant="label-counter" tone="secondary">
+                or
+              </Text>
+              <View className="h-px flex-1 bg-border" />
+            </View>
+            <GoogleButton
+              className="mt-4"
+              onIdToken={continueWithGoogle}
+              onError={() => setFormError(messages.googleUnavailable)}
+            />
+          </>
+        ) : null}
 
         {isSignup ? (
           <Text variant="label-counter" tone="secondary" className="mt-auto pt-6 text-center">

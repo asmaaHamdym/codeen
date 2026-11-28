@@ -14,6 +14,8 @@ export type OnboardingDraft = {
   age: number | null;
   languages: string[];
   phone_number: string;
+  /** A newly picked profile photo, uploaded on finish (an existing avatar stays on the user). */
+  avatar: api.Photo | null;
 };
 
 type OnboardingFlow = {
@@ -34,6 +36,7 @@ export function draftFrom(user: api.User | null): OnboardingDraft {
     age: user?.age ?? null,
     languages: user?.languages ?? [],
     phone_number: user?.phone_number ?? "",
+    avatar: null,
   };
 }
 

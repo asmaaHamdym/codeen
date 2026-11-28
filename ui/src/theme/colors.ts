@@ -19,6 +19,8 @@ export const colors = {
   accent: "#B6A2F2",
   onPrimary: "#17161C",
   alert: "#EE929F",
+  highlight: "#F9C433",
+  onHighlight: "#17161C",
   tileFrom: "#FCFBFF",
   tileTo: "#DDDCE5",
   tileIcon: "#626262",

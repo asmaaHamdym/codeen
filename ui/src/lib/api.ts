@@ -279,6 +279,24 @@ export async function register(input: RegisterInput): Promise<User> {
   return login(input.email, input.password);
 }
 
+/**
+ * Sign in (or, with `role`, sign up) with a Google ID token (prompts/17).
+ * An unknown Google account without `role` throws a 404 ApiError with `fieldErrors.code === "no_account"`.
+ */
+export async function googleLogin(idToken: string, role?: Role): Promise<User> {
+  const data = await request<LoginResponse>("/auth/google/", {
+    method: "POST",
+    body: role ? { id_token: idToken, role } : { id_token: idToken },
+    auth: false,
+  });
+  await saveTokens(data);
+  return data.user;
+}
+
+export function isNoAccountError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 404 && err.fieldErrors.code === "no_account";
+}
+
 export function getMe(): Promise<User> {
   return request<User>("/auth/me/");
 }
@@ -289,11 +307,20 @@ export type UserPatch = Partial<
 > & {
   /** true marks onboarding as done (the server sets `onboarded_at`). */
   onboarded?: boolean;
+  /** null removes the profile photo (uploads go through uploadAvatar). */
+  avatar?: null;
 };
 
 /** PATCH /api/auth/me/ (UserProfileUpdateSerializer). Returns the updated user. */
 export function updateMe(patch: UserPatch): Promise<User> {
   return request<User>("/auth/me/", { method: "PATCH", body: patch });
+}
+
+/** PATCH /api/auth/me/ with a multipart `avatar`: sets the profile photo (max 10 MB). */
+export async function uploadAvatar(photo: Photo): Promise<User> {
+  const form = new FormData();
+  await photoPart(form, "avatar", photo);
+  return request<User>("/auth/me/", { method: "PATCH", body: form, timeoutMs: 60_000 });
 }
 
 /** Blacklists the refresh token. Local tokens are cleared even if the call fails. */
