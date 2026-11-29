@@ -2,7 +2,7 @@
  * Post ad form state, validation and the request body (prompts/10-post-ad.md).
  * Pure functions, no React, so the screen stays about layout.
  */
-import type { AdInput, AdType, Photo } from "./api";
+import type { AdInput, AdType, Photo, User, UserPatch } from "./api";
 import { CITIES, normalisePostcode, POSTCODE_RE, type Country } from "./places";
 
 export type PostAdForm = {
@@ -61,7 +61,13 @@ const MAX_PRICE = 99_999;
 /** Matches the backend (ads/serializers.py MAX_STAY_MONTHS). */
 export const MAX_STAY_MONTHS = 36;
 
-export function initialForm(): PostAdForm {
+/** The "about you" fields that come from the user's profile (prompts/18). */
+export type ProfileAnswers = Pick<User, "age" | "occupation" | "languages" | "habit_tags">;
+export const PROFILE_FIELDS = ["age", "occupation", "languages", "habits"] as const;
+export type ProfileField = (typeof PROFILE_FIELDS)[number];
+
+/** The form starts from the profile's age, occupation, languages and habits. */
+export function initialForm(profile?: ProfileAnswers | null): PostAdForm {
   return {
     photos: [],
     title: "",
@@ -76,10 +82,10 @@ export function initialForm(): PostAdForm {
     day: null,
     month: null,
     year: null,
-    age: null,
-    occupation: null,
-    languages: [],
-    habits: [],
+    age: profile?.age ? String(profile.age) : null,
+    occupation: profile?.occupation || null,
+    languages: profile?.languages ?? [],
+    habits: profile?.habit_tags ?? [],
     houseRules: [],
     minStay: "",
     maxStay: "",
@@ -113,7 +119,8 @@ export function yearOptions(now = new Date()) {
   return [y, y + 1].map((v) => ({ value: String(v), label: String(v) }));
 }
 
-export const AGE_OPTIONS = Array.from({ length: 65 - 18 + 1 }, (_, i) => {
+/** 18–99, the server's range for users and ads. */
+export const AGE_OPTIONS = Array.from({ length: 99 - 18 + 1 }, (_, i) => {
   const v = String(18 + i);
   return { value: v, label: v };
 });
@@ -294,4 +301,31 @@ export function toInput(type: AdType, form: PostAdForm): AdInput {
     min_stay_months: !room && form.minStay ? Number(form.minStay) : null,
     max_stay_months: !room && form.maxStay ? Number(form.maxStay) : null,
   };
+}
+
+// ---------- Profile answers (prompts/18) ----------
+
+/** Which "about you" fields the profile already answers. */
+export function profileFilled(profile?: ProfileAnswers | null): Set<ProfileField> {
+  const filled = new Set<ProfileField>();
+  if (!profile) return filled;
+  if (profile.age) filled.add("age");
+  if (profile.occupation) filled.add("occupation");
+  if (profile.languages.length > 0) filled.add("languages");
+  if (profile.habit_tags.length > 0) filled.add("habits");
+  return filled;
+}
+
+const sameList = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((v) => b.includes(v));
+
+/** The profile fields this form changes, for PATCH /api/auth/me/; null when nothing differs. */
+export function profilePatch(form: PostAdForm, profile: ProfileAnswers): UserPatch | null {
+  const patch: UserPatch = {};
+  const age = form.age ? Number(form.age) : null;
+  if (age !== profile.age) patch.age = age;
+  if ((form.occupation ?? "") !== profile.occupation) patch.occupation = form.occupation ?? "";
+  if (!sameList(form.languages, profile.languages)) patch.languages = form.languages;
+  if (!sameList(form.habits, profile.habit_tags)) patch.habit_tags = form.habits;
+  return Object.keys(patch).length > 0 ? patch : null;
 }

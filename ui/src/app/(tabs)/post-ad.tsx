@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   View,
   type LayoutChangeEvent,
@@ -22,6 +23,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
 import { Chip } from "@/components/chip";
 import { Field } from "@/components/field";
 import { FormAlert } from "@/components/form-alert";
@@ -52,12 +54,16 @@ import {
   MAX_LANGUAGES,
   MONTH_OPTIONS,
   parsePostcode,
+  PROFILE_FIELDS,
+  profileFilled,
+  profilePatch,
   SERVER_FIELDS,
   toInput,
   toggle,
   validate,
   yearOptions,
   type FieldKey,
+  type ProfileAnswers,
   type FormErrors,
   type PostAdForm,
 } from "@/lib/post-ad-form";
@@ -94,7 +100,7 @@ const copy = {
 type PendingUpload = { adId: number; photos: api.Photo[] };
 
 export default function PostAd() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const schema = useApi(api.getSchema);
@@ -102,7 +108,14 @@ export default function PostAd() {
   const [type, setType] = useState<api.AdType>(
     user?.role === "host" ? "room_ad" : "looking_for_room",
   );
-  const [form, setForm] = useState<PostAdForm>(initialForm);
+  const [form, setForm] = useState<PostAdForm>(() => initialForm(user));
+  // Profile answers shown as one summary card (prompts/18). Fixed when the form starts, so a
+  // field never jumps into the card while you type; Edit opens all four fields.
+  const [summarized, setSummarized] = useState(() => profileFilled(user));
+  const [editingProfile, setEditingProfile] = useState(false);
+  // The profile answers after the last post (set in submit), so the reset in finish() isn't
+  // stale: finish is called from submit's closure, before the updated user re-renders.
+  const nextProfile = useRef<ProfileAnswers | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [areaDraft, setAreaDraft] = useState("");
   const [formError, setFormError] = useState<string>();
@@ -143,14 +156,16 @@ export default function PostAd() {
   };
 
   const finish = useCallback(() => {
-    setForm(initialForm());
+    setForm(initialForm(nextProfile.current ?? user));
+    setSummarized(profileFilled(nextProfile.current ?? user));
+    setEditingProfile(false);
     setErrors({});
     setAreaDraft("");
     setPending(undefined);
     setFormError(undefined);
     scroll.current?.scrollTo({ y: 0, animated: false });
     router.navigate({ pathname: "/profile", params: { posted: "1" } });
-  }, [router]);
+  }, [router, user]);
 
   /** Uploads photos one by one; returns the ones that failed. */
   const upload = async (adId: number, photos: api.Photo[]) => {
@@ -181,6 +196,18 @@ export default function PostAd() {
     setSubmitting(true);
     try {
       const ad = await api.createAd(toInput(type, form));
+      // Age, occupation, languages and habits describe the person: keep the profile in step.
+      // The ad is already posted, so a failure here never blocks it.
+      nextProfile.current = null;
+      const patch = user ? profilePatch(form, user) : null;
+      if (user && patch) {
+        try {
+          await updateUser(patch);
+          nextProfile.current = { ...user, ...patch } as ProfileAnswers;
+        } catch (e) {
+          if (__DEV__) console.warn("[post-ad] couldn't save profile answers:", e);
+        }
+      }
       // Only room ads have photos; a seeker's form keeps none even after switching tabs.
       afterUpload(
         ad.id,
@@ -193,6 +220,8 @@ export default function PostAd() {
           const key = SERVER_FIELDS[field];
           if (key) server[key] = message;
         }
+        // A profile field with an error must be visible, not folded into the summary.
+        if (PROFILE_FIELDS.some((k) => server[k])) setEditingProfile(true);
         if (Object.keys(server).length > 0) showErrors(server);
         else
           setFormError(err.detail ?? "Something went wrong. Please try again.");
@@ -623,6 +652,69 @@ export default function PostAd() {
     </Field>,
   );
 
+  // ---------- About you: profile answers (prompts/18, designed here) ----------
+
+  const collapsed = editingProfile ? [] : PROFILE_FIELDS.filter((k) => summarized.has(k));
+  const occupationLabel = s.occupations.find((o) => o.value === form.occupation)?.label;
+  const ageLine = [
+    collapsed.includes("age") ? form.age : null,
+    collapsed.includes("occupation") ? occupationLabel : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const profileSummary = (
+    <Card key="profile-summary" className="gap-3">
+      <View className="flex-row items-center justify-between">
+        <Text variant="label-meta" tone="secondary">
+          From your profile
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Edit your age, occupation, languages and habits"
+          hitSlop={8}
+          onPress={() => setEditingProfile(true)}
+          className="active:opacity-70"
+        >
+          <Text variant="label" tone="accent">
+            Edit
+          </Text>
+        </Pressable>
+      </View>
+      {ageLine ? <Text variant="body">{ageLine}</Text> : null}
+      {collapsed.includes("languages") && (
+        <Text variant="body-secondary" tone="secondary">
+          Speaks {form.languages.map(languageLabel).join(", ")}
+        </Text>
+      )}
+      {collapsed.includes("habits") && (
+        <View className="flex-row flex-wrap gap-1.5">
+          {form.habits.map((v) => (
+            <Chip key={v} label={habitLabels[v] ?? fallbackLabel(v)} />
+          ))}
+        </View>
+      )}
+    </Card>
+  );
+
+  const editNote = (
+    <Text key="profile-edit-note" variant="body-secondary" tone="tertiary">
+      Changes here also update your profile.
+    </Text>
+  );
+
+  const profileNodes: Record<(typeof PROFILE_FIELDS)[number], ReactNode> = {
+    age,
+    occupation,
+    languages,
+    habits,
+  };
+  const aboutYou: ReactNode[] = [
+    ...(collapsed.length > 0 ? [profileSummary] : []),
+    ...(editingProfile ? [editNote] : []),
+    ...PROFILE_FIELDS.filter((k) => !collapsed.includes(k)).map((k) => profileNodes[k]),
+  ];
+
   const hostHeading = (
     <View key="host-heading" className="gap-1">
       <Text variant="heading-card" accessibilityRole="header">
@@ -648,10 +740,7 @@ export default function PostAd() {
         houseRules,
         about,
         hostHeading,
-        age,
-        occupation,
-        languages,
-        habits,
+        ...aboutYou,
       ]
     : [
         // No Photos for seekers: there's no room to show (review, 28 Nov).
@@ -665,10 +754,7 @@ export default function PostAd() {
         price,
         date,
         stay,
-        age,
-        occupation,
-        languages,
-        habits,
+        ...aboutYou,
       ];
 
   return (
