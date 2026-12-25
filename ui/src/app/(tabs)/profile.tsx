@@ -5,7 +5,7 @@
  */
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AvatarEditor } from "@/components/avatar-editor";
@@ -97,7 +97,7 @@ export default function Profile() {
   const rejected = user.verification_status === "rejected";
 
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-background">
     <ScrollView
       className="flex-1 bg-background"
       contentContainerClassName="px-4 gap-6"
@@ -331,7 +331,7 @@ export default function Profile() {
           style={{ bottom: insets.bottom + TAB_BAR_CLEARANCE + 12 }}
         />
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

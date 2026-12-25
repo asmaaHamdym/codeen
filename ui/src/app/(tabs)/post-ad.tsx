@@ -14,7 +14,6 @@ import {
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   View,
@@ -760,7 +759,8 @@ export default function PostAd() {
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-background"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      // Android too: with edge-to-edge (SDK 58) the window no longer resizes for the keyboard.
+      behavior="padding"
     >
       <ScrollView
         ref={scroll}

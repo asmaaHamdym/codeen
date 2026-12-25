@@ -6,7 +6,7 @@
  */
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AvatarEditor } from "@/components/avatar-editor";
@@ -140,7 +140,8 @@ function Step({ step }: { step: number }) {
   };
 
   return (
-    <View
+    <KeyboardAvoidingView
+      behavior="padding"
       className="flex-1 gap-7 bg-background px-4"
       style={{ paddingTop: insets.top + 28, paddingBottom: insets.bottom + 28 }}
     >
@@ -215,7 +216,7 @@ function Step({ step }: { step: number }) {
           {copy.footer}
         </Text>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
