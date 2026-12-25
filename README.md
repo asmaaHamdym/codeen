@@ -145,7 +145,3 @@ npx eas-cli@latest build -p android --profile preview
 - [API reference](backend/API_DOCS.md)
 - [App architecture and design decisions](ui/AGENTS.md)
 - [Demo photo credits](backend/ads/seed_photos/CREDITS.md)
-
-## Origins
-
-CoDeen began as a two-week team hackathon project. Thank you to everyone who contributed to the original version.
