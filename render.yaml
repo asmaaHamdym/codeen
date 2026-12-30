@@ -23,6 +23,9 @@ services:
       # Neon Postgres connection string (with ?sslmode=require), entered on the dashboard.
       - key: DATABASE_URL
         sync: false
+      # Google sign-in: the OAuth web client ID, entered on the dashboard. Google sign-in is off without it.
+      - key: GOOGLE_CLIENT_IDS
+        sync: false
       - key: SEED_DEMO_DATA
         value: "true"
       # Cloudflare R2: filled in on the dashboard during Blueprint setup.

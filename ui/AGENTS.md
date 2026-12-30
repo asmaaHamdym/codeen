@@ -113,6 +113,7 @@ Backend (run in `backend/` with the venv active): `python manage.py runserver 0.
 - Backend changes need a migration and must pass `python manage.py check` and the tests before they're done.
 - Ask before adding a dependency or service, changing a model once real data exists, or deleting data. Prefer Expo modules over third-party libraries.
 - Never rely on memory for third-party tools, services or packages (Render, Neon, Cloudflare R2, Django, DRF, npm/pip packages, CLIs). Before installing, configuring, deploying, or writing config or setup steps for one, fetch its current official docs, and check its installed or latest version. Before installing a package or CLI, confirm it comes from the official publisher. Follow the docs over memory when they disagree, and mention any deprecation you find. In the report, link the doc pages used. If a page can't be fetched, say so and mark that part unverified.
+- Never use or suggest a deprecated command, flag, API or package. Before giving the user a CLI command or running one, check its current `--help` or official docs (e.g. `npx eas-cli@latest <cmd> --help`), and use the replacement it names (e.g. `eas env:set`, not `eas env:create`).
 - Whenever you need input from the user, ask through your tool's built-in question panel so they pick from options instead of typing. Give two to four clear options with the recommended one first. Fall back to plain text only if no such panel exists.
 
 ## How we build features
