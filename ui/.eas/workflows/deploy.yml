@@ -1,0 +1,47 @@
+# Runs on every push to main that changes the app: checks first, then the web app and the
+# Android update. Env values come from the EAS `preview` environment, not .env.local.
+# Skip a run with [eas skip] in the commit message.
+name: Deploy app
+
+on:
+  push:
+    branches: ['main']
+    paths: ['ui/**', '!**/*.md']
+
+# One deploy at a time, so an older push can't finish after a newer one.
+concurrency:
+  group: ${{ workflow.filename }}-${{ github.ref }}
+  cancel_in_progress: false
+
+jobs:
+  checks:
+    name: Lint and type check
+    environment: preview
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_node_modules
+      - name: Lint
+        run: npm run lint
+      # expo-env.d.ts and the typed routes are gitignored, so tsc needs them generated first.
+      - name: Generate types
+        run: npx expo customize tsconfig.json
+      - name: Type check
+        run: npx tsc --noEmit
+
+  web:
+    name: Deploy web app
+    needs: [checks]
+    type: deploy
+    environment: preview
+    params:
+      prod: true
+
+  # JS only: native changes need a version bump and a new APK build.
+  android_update:
+    name: Update Android app
+    needs: [checks]
+    type: update
+    environment: preview
+    params:
+      platform: android
+      channel: preview
